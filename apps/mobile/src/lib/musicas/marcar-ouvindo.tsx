@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { ParteMapa } from '@mgb/contratos';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -29,31 +30,31 @@ export function MarcarOuvindo({ mapa, partes, maximo, aoMudar }: { mapa: ParteMa
   const tocou = () => Math.max(0, Math.floor((Date.now() - inicio!) / 1000));
   const seguinte = montando ? undefined : mapa[antes.length];
 
-  if (!aberto) return <Acao titulo={mapa.length > 0 ? 'Marcar os começos ouvindo o vídeo' : 'Montar o mapa ouvindo o vídeo'} aoTocar={() => { setMontando(mapa.length === 0); setAberto(true); }} />;
+  if (!aberto) return <Acao titulo={mapa.length > 0 ? tr('Marcar os começos ouvindo o vídeo') : tr('Montar o mapa ouvindo o vídeo')} aoTocar={() => { setMontando(mapa.length === 0); setAberto(true); }} />;
   return (
     <View style={estilos.caixa}>
       {inicio === null ? (
         <>
-          <Texto>{`Abra o vídeo noutro aparelho ou noutra janela. Toque em Começar no instante em que o vídeo começar, do zero${montando ? ' e, a cada parte nova, toque no nome dela.' : ' e, depois, no botão da parte assim que ela entrar.'}`}</Texto>
-          <Texto suave>Espere os anúncios acabarem e não pause o vídeo.</Texto>
-          <Botao titulo="Começar" onPress={() => { const t = Date.now(); setAgora(t); setInicio(t); }} />
+          <Texto>{tr('Abra o vídeo noutro aparelho ou noutra janela. Toque em Começar no instante em que o vídeo começar, do zero{0}', montando ? tr(' e, a cada parte nova, toque no nome dela.') : tr(' e, depois, no botão da parte assim que ela entrar.'))}</Texto>
+          <Texto suave>{tr('Espere os anúncios acabarem e não pause o vídeo.')}</Texto>
+          <Botao titulo={tr('Começar')} onPress={() => { const t = Date.now(); setAgora(t); setInicio(t); }} />
         </>
       ) : (
         <>
           <Text style={estilos.relogio}>{momentoTexto(segundos)}</Text>
           {montando && mapa.length < maximo && (
             <View style={estilos.fila}>
-              {partes.map((parte) => <Acao key={parte} titulo={parte} rotulo={`${parte} começa agora`} aoTocar={() => mudar([...mapa, marcarParte({ parte, vezes: 1 }, tocou())])} />)}
+              {partes.map((parte) => <Acao key={parte} titulo={parte} rotulo={tr('{0} começa agora', parte)} aoTocar={() => mudar([...mapa, marcarParte({ parte, vezes: 1 }, tocou())])} />)}
             </View>
           )}
-          {seguinte && <Botao titulo={`${seguinte.parte} começa agora`} onPress={() => mudar(marcarNoMapa(mapa, antes.length, tocou()))} />}
-          {!montando && !seguinte && <Texto forte>Todas as partes foram marcadas.</Texto>}
-          {antes.length > 0 && <Texto suave>{`Última: ${ultimaMarcada(mapa, montando ? mapa.length - 1 : antes.length - 1)}`}</Texto>}
+          {seguinte && <Botao titulo={tr('{0} começa agora', seguinte.parte)} onPress={() => mudar(marcarNoMapa(mapa, antes.length, tocou()))} />}
+          {!montando && !seguinte && <Texto forte>{tr('Todas as partes foram marcadas.')}</Texto>}
+          {antes.length > 0 && <Texto suave>{tr('Última: {0}', ultimaMarcada(mapa, montando ? mapa.length - 1 : antes.length - 1))}</Texto>}
         </>
       )}
       <View style={estilos.fila}>
-        {antes.length > 0 && <Acao titulo="Desfazer" rotulo="Desfazer a última marca" aoTocar={() => { aoMudar(antes[antes.length - 1]!); setAntes((a) => a.slice(0, -1)); }} />}
-        <Acao titulo={antes.length > 0 ? 'Terminar' : 'Fechar'} rotulo="Fechar a marcação pelo vídeo" aoTocar={fechar} />
+        {antes.length > 0 && <Acao titulo={tr('Desfazer')} rotulo={tr('Desfazer a última marca')} aoTocar={() => { aoMudar(antes[antes.length - 1]!); setAntes((a) => a.slice(0, -1)); }} />}
+        <Acao titulo={antes.length > 0 ? tr('Terminar') : tr('Fechar')} rotulo={tr('Fechar a marcação pelo vídeo')} aoTocar={fechar} />
       </View>
     </View>
   );

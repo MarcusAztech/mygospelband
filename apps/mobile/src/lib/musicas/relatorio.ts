@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { RelatorioMusicas } from '@mgb/contratos';
 import { csv, dia } from './planilha';
 
@@ -7,10 +8,10 @@ export const textoVezes = (n: number) => (n === 1 ? '1 vez' : `${n} vezes`);
 
 /** O que o Tico diz no topo: quanto a igreja repete e se faltam autores para prestar contas. */
 export function resumoDoRelatorio(r: RelatorioMusicas): string {
-  if (r.musicas.length === 0) return 'Nenhuma música tocada nesse período. Monta o repertório dos cultos que eu vou contando.';
-  const partes = [`${r.musicas.length === 1 ? '1 música' : `${r.musicas.length} músicas`} em ${r.cultos === 1 ? '1 culto' : `${r.cultos} cultos`}.`];
+  if (r.musicas.length === 0) return tr('Nenhuma música tocada nesse período. Monta o repertório dos cultos que eu vou contando.');
+  const partes = [tr('{0} em {1}.', r.musicas.length === 1 ? tr('1 música') : tr('{0} músicas', r.musicas.length), r.cultos === 1 ? tr('1 culto') : tr('{0} cultos', r.cultos))];
   const semAutor = r.musicas.filter((m) => m.autores.length === 0).length;
-  if (semAutor > 0) partes.push(`${semAutor === 1 ? '1 está' : `${semAutor} estão`} sem autor. Completa para a lista servir na hora de falar de direitos autorais.`);
+  if (semAutor > 0) partes.push(tr('{0} sem autor. Completa para a lista servir na hora de falar de direitos autorais.', semAutor === 1 ? tr('1 está') : tr('{0} estão', semAutor)));
   return partes.join(' ');
 }
 

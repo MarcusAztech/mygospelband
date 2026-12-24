@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Partitura } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { createElement, useEffect, useState } from 'react';
@@ -23,7 +24,7 @@ export function VerPartitura({ partituras, igrejaId, token }: { partituras: Part
   return (
     <View style={{ gap: espaco.p }}>
       {partituras.length > 1 && <Pilulas opcoes={partituras.map((x) => ({ valor: x.id, rotulo: x.nome }))} valor={p.id} aoEscolher={setEscolhida} />}
-      {arquivo.isError ? <Aviso>Não consegui baixar a partitura.</Aviso> : !endereco && <ActivityIndicator color={cores.primaria} />}
+      {arquivo.isError ? <Aviso>{tr('Não consegui baixar a partitura.')}</Aviso> : !endereco && <ActivityIndicator color={cores.primaria} />}
       {endereco && (p.tipo === 'application/pdf'
         ? createElement('iframe', { src: endereco, title: p.nome, style: { width: '100%', height: '75vh', border: 0, borderRadius: 12 } })
         : createElement('img', { src: endereco, alt: p.nome, style: { width: '100%', borderRadius: 12 } }))}

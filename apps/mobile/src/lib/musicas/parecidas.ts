@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica, Tema } from '@mgb/contratos';
 import { passaFacil } from '../tom';
 import { NOME_TEMA, tomSugerido, versaoPrincipal } from './dados';
@@ -43,10 +44,10 @@ export function parecidas(sai: Musica, lista: Musica[], v: Vizinhas, quantas = 4
     const pontos = Math.min(iguais.length, 3) * 30 + (perto ? 25 : distancia !== null && distancia > 0.35 ? -25 : 0)
       + (combina ? 15 : 0) + (fica ? 15 : 0) - (dias !== null && Math.abs(dias) < 14 ? 40 : 0);
     const motivo = [
-      iguais.length > 0 ? `Também é de ${iguais.map((t) => NOME_TEMA[t as Tema] ?? t).join(' e ')}` : null,
-      perto ? 'andamento parecido' : null,
-      combina ? 'tom combina com as vizinhas' : null,
-      fica ? 'quem canta também canta esta' : null,
+      iguais.length > 0 ? tr('Também é de {0}', iguais.map((t) => NOME_TEMA[t as Tema] ?? t).join(tr(' e '))) : null,
+      perto ? tr('andamento parecido') : null,
+      combina ? tr('tom combina com as vizinhas') : null,
+      fica ? tr('quem canta também canta esta') : null,
     ].filter((t) => t !== null).join(', ');
     return [{ musica: m, motivo: motivo.charAt(0).toUpperCase() + motivo.slice(1), fica, pontos }];
   })

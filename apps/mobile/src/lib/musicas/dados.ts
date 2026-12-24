@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import { pulsosDoCompasso, type LinkMusica, type Musica, type ParteMapa, type ServicoMusica, type SugestaoMusica, type Tema, type UsoMusica, type VersaoMusica, type VezesDaMusica } from '@mgb/contratos';
 import { numeroNoHinario, numeroProcurado } from './hinario';
 
@@ -6,8 +7,8 @@ export { pulsosDoCompasso };
 /** Nomes e contas do cadastro de música, sem React, para poder testar. */
 
 export const NOME_TEMA: Record<Tema, string> = {
-  adoracao: 'Adoração', celebracao: 'Celebração', ceia: 'Ceia', oferta: 'Oferta', oracao: 'Oração', cruz: 'Cruz',
-  espirito_santo: 'Espírito Santo', missoes: 'Missões', natal: 'Natal', pascoa: 'Páscoa', infantil: 'Infantil', hino: 'Hino',
+  adoracao: tr('Adoração'), celebracao: tr('Celebração'), ceia: tr('Ceia'), oferta: tr('Oferta'), oracao: tr('Oração'), cruz: tr('Cruz'),
+  espirito_santo: tr('Espírito Santo'), missoes: tr('Missões'), natal: tr('Natal'), pascoa: tr('Páscoa'), infantil: tr('Infantil'), hino: tr('Hino'),
 };
 
 export const NOME_SERVICO: Record<ServicoMusica, string> = {
@@ -94,8 +95,8 @@ export function duracaoDoMapa(mapa: ParteMapa[], bpm: number | null, compasso: s
 export function textoSugestao(s: SugestaoMusica | null | undefined): string | null {
   if (!s?.por.length) return null;
   const nomes = s.por.map((p) => p.nome.split(' ')[0]);
-  if (nomes.length <= 2) return `Sugerida por ${nomes.join(' e ')}`;
-  return `Sugerida por ${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}`;
+  if (nomes.length <= 2) return tr('Sugerida por {0}', nomes.join(tr(' e ')));
+  return tr('Sugerida por {0} e mais {1}', nomes.slice(0, 2).join(', '), nomes.length - 2);
 }
 
 /** Os recados de quem pediu, com o primeiro nome. No máximo dois, para caber no cartão. */
@@ -105,10 +106,10 @@ export const recadosDaSugestao = (s: SugestaoMusica | null | undefined): string[
 /** Uma linha do "Nos cultos": a data, com aviso se ainda vai acontecer, e como foi tocada. */
 export function textoDaVez(v: VezesDaMusica['itens'][number], agora: Date): { quando: string; como: string } {
   const d = new Date(v.data);
-  const data = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const data = d.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' });
   return {
-    quando: `${data}${v.titulo ? ` · ${v.titulo}` : ''}${d > agora ? ' (marcada)' : ''}`,
-    como: [v.tom && `Tom ${v.tom}`, v.versao, v.canta && `${v.canta} ${d > agora ? 'vai cantar' : 'cantou'}`].filter(Boolean).join(' · '),
+    quando: `${data}${v.titulo ? ` · ${v.titulo}` : ''}${d > agora ? tr(' (marcada)') : ''}`,
+    como: [v.tom && tr('Tom {0}', v.tom), v.versao, v.canta && `${v.canta} ${d > agora ? tr('vai cantar') : tr('cantou')}`].filter(Boolean).join(' · '),
   };
 }
 
@@ -122,21 +123,21 @@ const diasEntre = (antes: Date, depois: Date) => Math.round((inicioDoDia(depois)
 /** "hoje", "ontem", "há 5 dias", "há 3 semanas", "há 4 meses". */
 export function haQuanto(iso: string, agora: Date): string {
   const dias = Math.max(0, diasEntre(new Date(iso), agora));
-  if (dias < 2) return dias === 0 ? 'hoje' : 'ontem';
-  if (dias < 14) return `há ${dias} dias`;
-  if (dias < 60) return `há ${Math.floor(dias / 7)} semanas`;
-  if (dias < 365) return `há ${Math.floor(dias / 30)} meses`;
+  if (dias < 2) return dias === 0 ? tr('hoje') : tr('ontem');
+  if (dias < 14) return tr('há {0} dias', dias);
+  if (dias < 60) return tr('há {0} semanas', Math.floor(dias / 7));
+  if (dias < 365) return tr('há {0} meses', Math.floor(dias / 30));
   const anos = Math.floor(dias / 365);
-  return `há ${anos} ${anos === 1 ? 'ano' : 'anos'}`;
+  return anos === 1 ? tr('há 1 ano') : tr('há {0} anos', anos);
 }
 
 /** "Tocada há 3 semanas em A · 4 vezes em 6 meses · marcada para 28/12". Nulo se a música nunca entrou em culto. */
 export function textoUso(uso: UsoMusica | undefined, agora = new Date()): string | null {
   if (!uso) return null;
   const partes = [
-    uso.ultimaVez && `Tocada ${haQuanto(uso.ultimaVez, agora)}${uso.ultimoTom ? ` em ${uso.ultimoTom}` : ''}`,
-    uso.vezesRecentes > 1 && `${uso.vezesRecentes} vezes em 6 meses`,
-    uso.proximaVez && `marcada para ${new Date(uso.proximaVez).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`,
+    uso.ultimaVez && `${tr('Tocada {0}', haQuanto(uso.ultimaVez, agora))}${uso.ultimoTom ? tr(' em {0}', uso.ultimoTom) : ''}`,
+    uso.vezesRecentes > 1 && tr('{0} vezes em 6 meses', uso.vezesRecentes),
+    uso.proximaVez && tr('marcada para {0}', new Date(uso.proximaVez).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' })),
   ].filter(Boolean).join(' · ');
   return partes ? partes[0]!.toUpperCase() + partes.slice(1) : null;
 }
@@ -144,7 +145,7 @@ export function textoUso(uso: UsoMusica | undefined, agora = new Date()): string
 /** As que a igreja toca ou está aprendendo: guardada só aparece quando alguém procura. */
 export const emUso = (m: Musica): boolean => m.situacao !== 'guardada';
 
-export const NOME_SITUACAO = { aprendendo: 'Aprendendo', guardada: 'Guardada' } as const;
+export const NOME_SITUACAO = { aprendendo: tr('Aprendendo'), guardada: tr('Guardada') } as const;
 
 /** As que a banda está aprendendo: primeiro as já marcadas para um culto, da mais próxima para a mais distante. */
 export const aprendendo = (lista: Musica[]): Musica[] => lista
@@ -172,10 +173,10 @@ export function oQueFalta(m: Musica): string | null {
   if (m.camada !== 'igreja' && !m.versoes.some((v) => v.daIgreja)) return null;
   const v = versaoPrincipal(m);
   const falta = [
-    !tomSugerido(m, v) && 'o tom',
-    !(v && (v.duracaoSegundos ?? duracaoDoMapa(v.mapa, v.bpm, v.compasso))) && 'a duração',
+    !tomSugerido(m, v) && tr('o tom'),
+    !(v && (v.duracaoSegundos ?? duracaoDoMapa(v.mapa, v.bpm, v.compasso))) && tr('a duração'),
   ].filter(Boolean);
-  return falta.length ? `Falta indicar ${falta.join(' e ')}` : null;
+  return falta.length ? tr('Falta indicar {0}', falta.join(tr(' e '))) : null;
 }
 
 /** As da igreja que faltam completar: primeiro as marcadas para os próximos cultos, depois as mais tocadas. */
@@ -217,7 +218,7 @@ export function textoTempo({ segundos, semTempo }: { segundos: number; semTempo:
   if (segundos === 0) return null;
   const min = Math.max(1, Math.round(segundos / 60));
   const quanto = min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
-  return `Cerca de ${quanto} de música${semTempo ? `, sem contar ${semTempo} que não ${semTempo === 1 ? 'tem' : 'têm'} duração` : ''}`;
+  return `${tr('Cerca de {0} de música', quanto)}${semTempo ? (semTempo === 1 ? tr(', sem contar 1 que não tem duração') : tr(', sem contar {0} que não têm duração', semTempo)) : ''}`;
 }
 
 /**

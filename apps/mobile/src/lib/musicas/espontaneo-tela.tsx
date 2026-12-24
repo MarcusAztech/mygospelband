@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Letra } from '@mgb/contratos';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -30,26 +31,26 @@ export function Espontaneo({ tom, tomDaMao = tom, letra = null, controle }: {
   if (!volta) return null;
   return (
     <>
-      <View style={{ alignItems: 'flex-start' }}><Acao titulo="Momento espontâneo" rotulo="Momento espontâneo: ver uma volta de acordes para seguir tocando" aoTocar={() => setAberto(true)} /></View>
+      <View style={{ alignItems: 'flex-start' }}><Acao titulo={tr('Momento espontâneo')} rotulo={tr('Momento espontâneo: ver uma volta de acordes para seguir tocando')} aoTocar={() => setAberto(true)} /></View>
       {aberto && (
         <Modal visible animationType="fade" supportedOrientations={['portrait', 'landscape']} onRequestClose={() => setAberto(false)}>
           <ScrollView style={{ backgroundColor: cores.fundo }} contentContainerStyle={estilos.conteudo}>
             <View style={estilos.topo}>
               <View style={{ flex: 1 }}>
-                <Text accessibilityRole="header" style={estilos.titulo}>{`Espontâneo em ${tom}`}</Text>
-                {tomDaMao !== tom && <Texto suave>{`Com o capotraste, a mão toca em ${tomDaMao}.`}</Texto>}
+                <Text accessibilityRole="header" style={estilos.titulo}>{tr('Espontâneo em {0}', tom)}</Text>
+                {tomDaMao !== tom && <Texto suave>{tr('Com o capotraste, a mão toca em {0}.', tomDaMao)}</Texto>}
               </View>
-              <Redondo rotulo="Voltar para a música" texto="✕" aoTocar={() => setAberto(false)} />
+              <Redondo rotulo={tr('Voltar para a música')} texto="✕" aoTocar={() => setAberto(false)} />
             </View>
             <View style={estilos.volta}>
               {volta.acordes.map((a, i) => (
-                <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Acorde ${a}, ver como se faz`} onPress={() => setAcorde(a)} style={estilos.acorde}>
+                <Pressable key={i} accessibilityRole="button" accessibilityLabel={tr('Acorde {0}, ver como se faz', a)} onPress={() => setAcorde(a)} style={estilos.acorde}>
                   <Text style={estilos.nome} numberOfLines={1} adjustsFontSizeToFit>{a}</Text>
                   <Texto suave>{acordeEmGrau(a, tomDaMao)}</Texto>
                 </Pressable>
               ))}
             </View>
-            <Texto suave>Repita quantas vezes precisar. Toque num acorde para ver como se faz.</Texto>
+            <Texto suave>{tr('Repita quantas vezes precisar. Toque num acorde para ver como se faz.')}</Texto>
             <Pilulas opcoes={voltas.map((v, i) => ({ valor: String(i), rotulo: v.nome }))} valor={String(voltas.indexOf(volta))} aoEscolher={(v) => setQual(Number(v))} />
             <LigarFundo tom={tom} />
             <BarraDoFundo tom={tom} />

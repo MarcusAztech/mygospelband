@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Text as TextoSvg } from 'react-native-svg';
 import { Texto } from '../componentes';
@@ -15,14 +16,14 @@ export function AcordesDaMusica({ acordes, aoAbrir }: { acordes: string[]; aoAbr
           const lido = lerAcorde(nome);
           const forma = lido && formaNoViolao(lido);
           return (
-            <Pressable key={nome} accessibilityRole="button" accessibilityLabel={`Ver o acorde ${nome}`} style={estilos.acorde} onPress={() => aoAbrir(nome)}>
+            <Pressable key={nome} accessibilityRole="button" accessibilityLabel={tr('Ver o acorde {0}', nome)} style={estilos.acorde} onPress={() => aoAbrir(nome)}>
               <Text style={estilos.nome}>{nome}</Text>
-              {forma ? <Desenho forma={forma} /> : <Texto suave>Sem desenho</Texto>}
+              {forma ? <Desenho forma={forma} /> : <Texto suave>{tr('Sem desenho')}</Texto>}
             </Pressable>
           );
         })}
       </View>
-      <Texto suave>{`Desenhos para o violão. ${O_QUE_E_O_NUMERO} Toque num acorde para ver grande ou no teclado.`}</Texto>
+      <Texto suave>{tr('Desenhos para o violão. {0} Toque num acorde para ver grande ou no teclado.', O_QUE_E_O_NUMERO)}</Texto>
     </View>
   );
 }

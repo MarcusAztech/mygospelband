@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { mapaEscrito, type ItemRepertorio } from '@mgb/contratos';
 
 /* O que mudou no repertório desde que o músico viu pela última vez, sem React Native, para testar. */
@@ -67,17 +68,17 @@ export function oQueMudou(antes: Retrato[], itens: ItemRepertorio[]): string[] {
   agora.forEach((item, i) => {
     const [, , tom, versao, canta, recado, arranjo = ''] = retratos[i]!;
     const a = antes[chavesAntes.indexOf(chavesAgora[i]!)];
-    if (!a) return void frases.push(`Entrou: ${item.titulo}${tom ? `, em ${tom}` : ''}`);
-    if (a[2] !== tom) frases.push(`${item.titulo}: ${!tom ? 'ficou sem tom' : a[2] ? `o tom era ${a[2]} e agora é ${tom}` : `o tom agora é ${tom}`}`);
-    if (a[3] !== versao) frases.push(`${item.titulo}: ${item.versao ? `a versão agora é ${item.versao.nome}` : 'ficou sem versão indicada'}`);
-    if (a[4] !== canta) frases.push(`${item.titulo}: ${item.canta ? `agora quem canta é ${item.canta.nome}` : 'ficou sem ninguém para cantar'}`);
-    if (a[5] !== recado) frases.push(`${item.titulo}: ${item.recado ? `recado novo, "${item.recado}"` : 'o recado saiu'}`);
-    if ((a[6] ?? '') !== arranjo) frases.push(`${item.titulo}: ${item.arranjo ? `o arranjo agora é ${mapaEscrito(item.arranjo)}` : 'voltou o arranjo de sempre'}`);
+    if (!a) return void frases.push(`${tr('Entrou: {0}', item.titulo)}${tom ? tr(', em {0}', tom) : ''}`);
+    if (a[2] !== tom) frases.push(`${item.titulo}: ${!tom ? tr('ficou sem tom') : a[2] ? tr('o tom era {0} e agora é {1}', a[2], tom) : tr('o tom agora é {0}', tom)}`);
+    if (a[3] !== versao) frases.push(`${item.titulo}: ${item.versao ? tr('a versão agora é {0}', item.versao.nome) : tr('ficou sem versão indicada')}`);
+    if (a[4] !== canta) frases.push(`${item.titulo}: ${item.canta ? tr('agora quem canta é {0}', item.canta.nome) : tr('ficou sem ninguém para cantar')}`);
+    if (a[5] !== recado) frases.push(`${item.titulo}: ${item.recado ? tr('recado novo, "{0}"', item.recado) : tr('o recado saiu')}`);
+    if ((a[6] ?? '') !== arranjo) frases.push(`${item.titulo}: ${item.arranjo ? tr('o arranjo agora é {0}', mapaEscrito(item.arranjo)) : tr('voltou o arranjo de sempre')}`);
   });
-  antes.forEach((r, i) => { if (!chavesAgora.includes(chavesAntes[i]!)) frases.push(`Saiu: ${r[1]}`); });
+  antes.forEach((r, i) => { if (!chavesAgora.includes(chavesAntes[i]!)) frases.push(tr('Saiu: {0}', r[1]!)); });
   // Entrar ou sair desloca as outras sem mudar a ordem entre elas.
   const ficaramAntes = chavesAntes.filter((c) => chavesAgora.includes(c));
   const ficaramAgora = chavesAgora.filter((c) => chavesAntes.includes(c));
-  if (ficaramAntes.join() !== ficaramAgora.join()) frases.push('A ordem das músicas mudou');
+  if (ficaramAntes.join() !== ficaramAgora.join()) frases.push(tr('A ordem das músicas mudou'));
   return frases;
 }

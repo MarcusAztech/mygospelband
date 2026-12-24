@@ -12,9 +12,9 @@ export function MapaEmFila({ mapa, meus = [], video = null }: { mapa: ParteMapa[
     <View style={estilos.mapa} accessibilityLabel={tr('Mapa da música')}>
       {mapa.map((p, n) => (
         <View key={n} style={[estilos.parte, espera(p, meus) && estilos.espera]}>
-          <Text style={estilos.nome}>{p.vezes > 1 ? `${p.parte} ×${p.vezes}` : p.parte}</Text>
+          <Text style={estilos.nome}>{p.vezes > 1 ? `${tr(p.parte)} ×${p.vezes}` : tr(p.parte)}</Text>
           {!!notaDaParte(p) && <Text style={estilos.nota}>{notaDaParte(p)}</Text>}
-          {video && p.noVideo !== undefined && <OuvirTrecho video={video} parte={p.parte} segundos={p.noVideo} />}
+          {video && p.noVideo !== undefined && <OuvirTrecho video={video} parte={tr(p.parte)} segundos={p.noVideo} />}
           {espera(p, meus) && <Text style={estilos.nota}>{tr('Você espera')}</Text>}
         </View>
       ))}

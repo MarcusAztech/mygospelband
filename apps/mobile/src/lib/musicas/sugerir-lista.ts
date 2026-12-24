@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Musica, Tema } from '@mgb/contratos';
 import { textoSugestao, versaoPrincipal } from './dados';
 import { epocaDe } from './epoca';
@@ -43,7 +44,7 @@ function avaliar(m: Musica, p: Pedido): Escolhida & { pontos: number } {
   if (p.vez > 0) pontos += sorte(`${m.id}:${p.vez}`) * 45;
   const semanas = dias === null ? 0 : Math.floor(dias / 7);
   const motivo = textoSugestao(m.sugestao)
-    ?? (daEpoca ? `Combina com ${epoca.nome}` : dias === null ? 'Ainda não tocada nos cultos do app' : semanas >= 2 ? `Vai fazer ${semanas} semanas sem tocar` : 'Tocada há pouco tempo');
+    ?? (daEpoca ? tr('Combina com {0}', epoca.nome) : dias === null ? tr('Ainda não tocada nos cultos do app') : semanas >= 2 ? tr('Vai fazer {0} semanas sem tocar', semanas) : tr('Tocada há pouco tempo'));
   return { musica: m, motivo, pontos };
 }
 

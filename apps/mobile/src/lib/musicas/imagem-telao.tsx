@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { type ImagemTelao, TAMANHO_MAXIMO_IMAGEM_TELAO } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -23,12 +24,12 @@ export function useImagemTelao(token: string | null, igrejaId: string | undefine
 }
 
 async function preparar(arquivo: File) {
-  if (!arquivo.type.startsWith('image/')) throw new Error('Escolha uma imagem.');
+  if (!arquivo.type.startsWith('image/')) throw new Error(tr('Escolha uma imagem.'));
   let foto = await reduzirFoto(arquivo, 1920, 0.8);
   if (foto.size > TAMANHO_MAXIMO_IMAGEM_TELAO) foto = await reduzirFoto(arquivo, 1600, 0.6);
-  if (foto.size > TAMANHO_MAXIMO_IMAGEM_TELAO) throw new Error('A imagem ficou pesada demais. Escolha outra.');
+  if (foto.size > TAMANHO_MAXIMO_IMAGEM_TELAO) throw new Error(tr('A imagem ficou pesada demais. Escolha outra.'));
   const nome = arquivo.name.replace(/\.[^.]+$/, '').trim().slice(0, 80);
-  return { nome: nome.length < 2 ? 'Imagem' : nome, arquivo: await paraBase64(foto), miniatura: await paraBase64(await reduzirFoto(arquivo, 160, 0.6)) };
+  return { nome: nome.length < 2 ? tr('Imagem') : nome, arquivo: await paraBase64(foto), miniatura: await paraBase64(await reduzirFoto(arquivo, 160, 0.6)) };
 }
 
 /** As imagens da igreja, para escolher o fundo, guardar outra ou apagar. */
@@ -55,7 +56,7 @@ export function ImagensDoTelao({ token, igrejaId, lider, visual, aoMudar }: {
       {itens.length > 0 && (
         <View style={estilos.fila}>
           {itens.map((i) => (
-            <Pressable key={i.id} accessibilityRole="button" accessibilityLabel={`Fundo: imagem ${i.nome}`} {...pressionado(i === escolhida)}
+            <Pressable key={i.id} accessibilityRole="button" accessibilityLabel={tr('Fundo: imagem {0}', i.nome)} {...pressionado(i === escolhida)}
               onPress={() => { setCerteza(null); aoMudar({ ...visual, fundo: fundoDaImagem(i.id) }); }} style={[estilos.imagem, i === escolhida && { borderColor: cores.primaria }]}>
               <Image source={{ uri: `data:image/jpeg;base64,${i.miniatura}` }} resizeMode="cover" accessible={false} style={StyleSheet.absoluteFill} />
               {i === escolhida && <View style={estilos.marca}><Text style={estilos.textoMarca}>✓</Text></View>}
@@ -63,14 +64,14 @@ export function ImagensDoTelao({ token, igrejaId, lider, visual, aoMudar }: {
           ))}
         </View>
       )}
-      {temArquivos ? <Acao titulo={guardar.isPending ? 'Guardando…' : 'Usar uma imagem'} aoTocar={() => { if (!guardar.isPending) guardar.mutate(); }} />
-        : <Texto suave>Para guardar uma imagem nova, abra o app pelo navegador.</Texto>}
+      {temArquivos ? <Acao titulo={guardar.isPending ? tr('Guardando…') : tr('Usar uma imagem')} aoTocar={() => { if (!guardar.isPending) guardar.mutate(); }} />
+        : <Texto suave>{tr('Para guardar uma imagem nova, abra o app pelo navegador.')}</Texto>}
       {lider && escolhida && (
-        <Acao alerta titulo={certeza === escolhida.id ? 'Toque de novo para apagar' : `Apagar ${escolhida.nome}`}
+        <Acao alerta titulo={certeza === escolhida.id ? tr('Toque de novo para apagar') : tr('Apagar {0}', escolhida.nome)}
           aoTocar={() => { if (certeza === escolhida.id) apagar.mutate(escolhida); else setCerteza(escolhida.id); }} />
       )}
       {erro && <Aviso>{erro.message}</Aviso>}
-      <Texto suave>Use fotos da igreja ou imagens que vocês possam usar. O app escurece a imagem para a letra aparecer bem.</Texto>
+      <Texto suave>{tr('Use fotos da igreja ou imagens que vocês possam usar. O app escurece a imagem para a letra aparecer bem.')}</Texto>
     </View>
   );
 }

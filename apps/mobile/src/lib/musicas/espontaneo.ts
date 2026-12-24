@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { acordesPorParte, transporAcorde, type Letra } from '@mgb/contratos';
 import { lerTom, semitons } from '../tom';
 
@@ -6,17 +7,17 @@ export interface Volta { nome: string; acordes: string[] }
 /** Voltas de sempre, escritas em C e em Am: daí vão para o tom da música. */
 const DE_SEMPRE: Record<'maior' | 'menor', Volta[]> = {
   maior: [
-    { nome: 'Dois acordes', acordes: ['C', 'F'] },
-    { nome: 'Começa em casa', acordes: ['C', 'G', 'Am', 'F'] },
-    { nome: 'Começa aberta', acordes: ['F', 'C', 'G', 'Am'] },
-    { nome: 'Começa menor', acordes: ['Am', 'F', 'C', 'G'] },
-    { nome: 'Vai subindo', acordes: ['F', 'G', 'Am', 'C/E'] },
+    { nome: tr('Dois acordes'), acordes: ['C', 'F'] },
+    { nome: tr('Começa em casa'), acordes: ['C', 'G', 'Am', 'F'] },
+    { nome: tr('Começa aberta'), acordes: ['F', 'C', 'G', 'Am'] },
+    { nome: tr('Começa menor'), acordes: ['Am', 'F', 'C', 'G'] },
+    { nome: tr('Vai subindo'), acordes: ['F', 'G', 'Am', 'C/E'] },
   ],
   menor: [
-    { nome: 'Dois acordes', acordes: ['Am', 'F'] },
-    { nome: 'Começa em casa', acordes: ['Am', 'F', 'C', 'G'] },
-    { nome: 'Começa aberta', acordes: ['F', 'G', 'Am'] },
-    { nome: 'Calma', acordes: ['Am', 'Em', 'F', 'G'] },
+    { nome: tr('Dois acordes'), acordes: ['Am', 'F'] },
+    { nome: tr('Começa em casa'), acordes: ['Am', 'F', 'C', 'G'] },
+    { nome: tr('Começa aberta'), acordes: ['F', 'G', 'Am'] },
+    { nome: tr('Calma'), acordes: ['Am', 'Em', 'F', 'G'] },
   ],
 };
 
@@ -38,7 +39,7 @@ export function voltasPara(tom: string | null, letra: Pick<Letra, 'conteudo' | '
   const mover = letra && semitons(letra.tom, tom);
   const daMusica = letra?.conteudo && mover !== null ? acordesPorParte(letra.conteudo).flatMap(({ parte, acordes }) => {
     const volta = voltaQueRepete(acordes);
-    return volta ? [{ nome: parte ?? 'Desta música', acordes: volta.map((a) => transporAcorde(a, mover, tom)) }] : [];
+    return volta ? [{ nome: parte ?? tr('Desta música'), acordes: volta.map((a) => transporAcorde(a, mover, tom)) }] : [];
   }) : [];
   const deSempre = DE_SEMPRE[t.menor ? 'menor' : 'maior'].map((v) => ({ ...v, acordes: v.acordes.map((a) => transporAcorde(a, semitons(t.menor ? 'Am' : 'C', tom)!, tom)) }));
   const vistas = new Set<string>();

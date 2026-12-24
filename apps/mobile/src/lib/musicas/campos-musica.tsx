@@ -43,7 +43,7 @@ export function Links({ links }: { links: LinkMusica[] }) {
   if (links.length === 0) return null;
   return (
     <View style={estilos.fila}>
-      {links.map((l) => <Acao key={l.url} titulo={`Abrir no ${NOME_SERVICO[l.servico]}`.replace('no Link', 'link')} aoTocar={() => void Linking.openURL(l.url)} />)}
+      {links.map((l) => <Acao key={l.url} titulo={l.servico === 'outro' ? tr('Abrir link') : tr('Abrir no {0}', NOME_SERVICO[l.servico])} aoTocar={() => void Linking.openURL(l.url)} />)}
     </View>
   );
 }
@@ -106,7 +106,7 @@ export function CampoOrigem({ valor, aoMudar }: PropsMusica) {
   return (
     <>
       <Rotulo>{tr('De onde veio e quem liberou (obrigatório)')}</Rotulo>
-      <Pilulas opcoes={ORIGENS.map((o) => ({ valor: o, rotulo: o }))} valor={ORIGENS.find((o) => valor.origem.startsWith(o)) ?? null}
+      <Pilulas opcoes={ORIGENS.map((o) => ({ valor: o, rotulo: tr(o) }))} valor={ORIGENS.find((o) => valor.origem.startsWith(o)) ?? null}
         aoEscolher={(origem) => por({ origem })} />
       <Campo value={valor.origem} onChangeText={(origem) => por({ origem })} placeholder={tr('Autor, álbum… (se quiser)')} />
     </>
@@ -134,7 +134,7 @@ export function CamposVersao({ valor, aoMudar, token, termo, aoLerLink, resumido
       <Rotulo>{tr('Quem canta nesta versão')}</Rotulo>
       <Campo value={valor.interprete} onChangeText={(interprete) => por({ interprete })} placeholder={tr('Artista ou ministério da gravação')} />
       <Rotulo>{tr('Nome da versão')}</Rotulo>
-      <Pilulas opcoes={NOMES_VERSAO.map((n) => ({ valor: n, rotulo: n }))} valor={valor.nome} aoEscolher={(nome) => por({ nome })} />
+      <Pilulas opcoes={NOMES_VERSAO.map((n) => ({ valor: n, rotulo: tr(n) }))} valor={valor.nome} aoEscolher={(nome) => por({ nome })} />
       <Campo value={valor.nome} onChangeText={(nome) => por({ nome })} placeholder={tr('Ou escreva: Ao vivo 2024…')} />
       <SeletorTom valor={valor.tom} aoMudar={(tom) => por({ tom })} rotulo={tr('Tom desta versão')} />
       {tudo ? <DetalhesVersao valor={valor} por={por} /> : <Acao titulo={tr('Andamento, compasso, duração e mapa')} aoTocar={() => setTudo(true)} />}
@@ -179,8 +179,8 @@ export function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
     // O compartilhar do celular costuma mandar "Ouça esta música: https://…".
     const url = /https:\/\/\S+/.exec(bruto)?.[0] ?? bruto.trim();
     if (!url) return;
-    if (!servicoDoLink(url)) return setErro('Cole o endereço completo, começando com https://');
-    if (links.length >= 8) return setErro('Cabem até 8 links por versão.');
+    if (!servicoDoLink(url)) return setErro(tr('Cole o endereço completo, começando com https://'));
+    if (links.length >= 8) return setErro(tr('Cabem até 8 links por versão.'));
     setErro('');
     setTexto('');
     if (links.includes(url)) return;
@@ -190,8 +190,8 @@ export function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
 
   const colar = async () => {
     const copiado = await navigator.clipboard.readText().catch(() => null);
-    if (copiado === null) return setErro('O navegador não deixou ler o que você copiou. Toque no campo e cole.');
-    if (!/https:\/\//.test(copiado)) return setErro('O que você copiou não é um link. No site, toque em Compartilhar e em Copiar link.');
+    if (copiado === null) return setErro(tr('O navegador não deixou ler o que você copiou. Toque no campo e cole.'));
+    if (!/https:\/\//.test(copiado)) return setErro(tr('O que você copiou não é um link. No site, toque em Compartilhar e em Copiar link.'));
     adicionar(copiado);
   };
 
@@ -201,7 +201,7 @@ export function BuscaELinks({ links, aoMudar, token, termo, aoLerLink }: {
       <View style={estilos.fila}>
         {BUSCAS.map((b) => (
           <Acao key={b.servico} titulo={NOME_SERVICO[b.servico]} aoTocar={() => {
-            if (!termo.trim()) return setErro('Escreva o título primeiro.');
+            if (!termo.trim()) return setErro(tr('Escreva o título primeiro.'));
             setErro('');
             void Linking.openURL(b.endereco(termo.trim()));
           }} />
@@ -289,7 +289,7 @@ function EditorMapa({ mapa, temVideo, bpm, compasso, aoMudar }: { mapa: ParteMap
       <Texto suave>{tr('Toque nas partes na ordem em que a banda toca. Não precisa de letra. Com os compassos de cada parte, o músico treina a música inteira.')}</Texto>
       {duracao !== null && <Texto suave>{tr('Pelo mapa, a música dura {0}. Compare com a gravação.', duracaoTexto(duracao))}</Texto>}
       <View style={estilos.fila}>
-        {PARTES.map((parte) => <Acao key={parte} titulo={`+ ${parte}`} aoTocar={() => { if (mapa.length < 40) aoMudar([...mapa, { parte, vezes: 1 }]); }} />)}
+        {PARTES.map((parte) => <Acao key={parte} titulo={`+ ${tr(parte)}`} aoTocar={() => { if (mapa.length < 40) aoMudar([...mapa, { parte, vezes: 1 }]); }} />)}
       </View>
       {escrito === null ? <Acao titulo={tr('Escrever o mapa de uma vez')} aoTocar={() => setEscrito('')} /> : (
         <>
