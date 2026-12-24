@@ -64,7 +64,7 @@ export const rotasProfessor: FastifyPluginAsyncZod<{ urlPublica: string; segredo
     if (!app.professor) return res.code(404).send({ erro: 'professor_desligado', mensagem: 'O professor de IA não está ligado neste servidor.' });
     if (req.body.aulaId && !buscarAula(req.body.aulaId)) return res.code(404).send({ erro: 'nao_encontrado', mensagem: 'Aula não encontrada.' });
     try {
-      const r = await perguntarAoProfessor(app.banco, req.usuarioId!, app.professor, req.body);
+      const r = await perguntarAoProfessor(app.banco, req.usuarioId!, app.professor, req.body, req.headers['accept-language']);
       if (r === 'falta_idade' || r === 'falta_responsavel') return res.code(403).send({ erro: r, mensagem: SEM_ACESSO[r] });
       return typeof r === 'string' ? res.code(429).send({ erro: r, mensagem: LIMITES[r] }) : r;
     } catch (erro) {

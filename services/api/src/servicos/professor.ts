@@ -2,6 +2,7 @@ import type { PerguntarAoProfessor, RespostaDoProfessor, SituacaoProfessor } fro
 import { eq, sql } from 'drizzle-orm';
 import { diaLocal } from '../conteudo/dia.js';
 import { instrucoesDoProfessor } from '../conteudo/professor.js';
+import { traduzir } from '../idioma/index.js';
 import { TRILHAS } from '../conteudo/trilhas.js';
 import { comContexto, type Banco } from '../db/cliente.js';
 import { professorUsos } from '../db/esquema/index.js';
@@ -45,7 +46,7 @@ async function reservar(banco: Banco, usuarioId: string, professor: Professor) {
 
 /** Se a IA não responder, a vaga volta e o erro sobe para a rota. */
 export async function perguntarAoProfessor(
-  banco: Banco, usuarioId: string, professor: Professor, { pergunta, aulaId, anteriores = [] }: PerguntarAoProfessor,
+  banco: Banco, usuarioId: string, professor: Professor, { pergunta, aulaId, anteriores = [] }: PerguntarAoProfessor, idioma?: string,
 ): Promise<RespostaDoProfessor | 'limite_do_dia' | 'limite_do_mes' | 'falta_idade' | 'falta_responsavel'> {
   const { acesso, menor } = await acessoAoProfessor(banco, usuarioId);
   if (acesso !== 'liberado') return acesso;
@@ -53,10 +54,10 @@ export async function perguntarAoProfessor(
   if (typeof vaga === 'string') return vaga;
   const daVaga = eq(professorUsos.id, vaga.id);
   try {
-    const instrucoes = instrucoesDoProfessor(aulaId ? await contextoDaAula(banco, usuarioId, aulaId) : undefined, menor);
+    const instrucoes = instrucoesDoProfessor(aulaId ? await contextoDaAula(banco, usuarioId, aulaId) : undefined, menor, idioma);
     const { texto, tokensEntrada, tokensSaida } = await professor.ia.perguntar({ instrucoes, anteriores, pergunta });
     await comContexto(banco, { usuarioId }, (tx) => tx.update(professorUsos).set({ tokensEntrada, tokensSaida }).where(daVaga));
-    return { resposta: texto ?? SEM_RESPOSTA, restantesHoje: vaga.restantesHoje };
+    return { resposta: texto ?? traduzir(SEM_RESPOSTA, idioma), restantesHoje: vaga.restantesHoje };
   } catch (erro) {
     await comContexto(banco, { usuarioId }, (tx) => tx.delete(professorUsos).where(daVaga));
     throw erro;

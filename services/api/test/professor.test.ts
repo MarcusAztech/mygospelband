@@ -65,6 +65,14 @@ describe('instruções do professor', () => {
   });
 });
 
+describe('instruções do professor em outro idioma', () => {
+  it('pede a resposta no idioma do app e não manda usar o telefone do Brasil', () => {
+    expect(instrucoesDoProfessor(undefined, false, 'en-US')).toContain('responda em inglês');
+    expect(instrucoesDoProfessor(undefined, true, 'es-419')).toContain('responda em espanhol');
+    expect(instrucoesDoProfessor(undefined, false, 'pt-BR')).toBe(instrucoesDoProfessor());
+  });
+});
+
 describe('configuração', () => {
   const base = { DATABASE_URL_APP: 'postgres://x', SEGREDO_LOGIN: SEGREDO_TESTE };
   it('sem chave, fica desligado', () => expect(lerConfig(base).professor).toBeNull());
