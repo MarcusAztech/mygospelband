@@ -1,6 +1,6 @@
 import { transporAcorde } from '@mgb/contratos';
 import type { Analise, Instrumento, Parte } from '@mgb/escuta';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Botao, Campo } from '../campos';
 import { Cartao, Texto } from '../componentes';
@@ -15,11 +15,12 @@ import { Pilulas } from '../pilulas';
 import { cores, espaco, fontes, raio } from '../tema';
 import { semitons } from '../tom';
 import { type Acerto, acertar, desfazer, iguaisA, temAcerto } from './acertos';
-import { acordesDeAgora, capoDaEscuta, comCapo, degrauDaVolta, instrumentosDaMusica, linhasDaParte, NA_FRASE, NOME_DO_INSTRUMENTO, nomeNaMusica, NOMES_DE_PARTE, quemTocaNaParte, type Trecho, trechoDosCompassos, trechoEm, VELOCIDADES } from './contas';
+import { acordesDeAgora, capoDaEscuta, comCapo, instrumentosDaMusica, linhasDaParte, NA_FRASE, NOME_DO_INSTRUMENTO, nomeNaMusica, NOMES_DE_PARTE, quemTocaNaParte, type Trecho, trechoDosCompassos, trechoEm, VELOCIDADES } from './contas';
 import { temposDaMusica } from './mistura';
 import { desfazerNotas, type Linha, mudarNota, type NotaMudada, temNotaMudada } from './notas-corrigidas';
 import type { Faixas } from './ouvinte';
 import { MAIS_SEMITONS, noTom } from './outro-tom';
+import { dizerDegrau, useEstudo } from './usar-estudo';
 import { type Som, useAjustado, useSom } from './usar-som';
 import { useTocador } from './usar-tocador';
 
@@ -68,13 +69,8 @@ export function Resultado({ analise: ouvida, acertos, aoAcertar, mudadas, aoMuda
   const compasso = trechoEm(a.compassos, tocador.agora);
   const nomeDaNota = useMemo(() => nomeNaMusica(a), [a]);
   const comNome = useMemo(() => a.acordes.flatMap(({ nome, em }) => (nome ? [{ nome, em }] : [])), [a.acordes]);
-  const { ir, repetir, volta, voltas, setVelocidade } = tocador;
-  const [subindo, setSubindo] = useState(false);
-  const degrau = subindo && volta ? degrauDaVolta(voltas) : null;
-  const noDegrau = degrau?.velocidade;
-  useEffect(() => { if (noDegrau) setVelocidade(noDegrau); }, [noDegrau, setVelocidade]);
-  // Quem sai do estudo, por onde for, volta a ouvir na velocidade da gravação.
-  useEffect(() => { if (subindo && !volta) { setSubindo(false); setVelocidade(1); } }, [subindo, volta, setVelocidade]);
+  const { ir, repetir, volta } = tocador;
+  const { degrau, estudar: comecarDevagar, largar } = useEstudo(tocador);
   /** Escolhendo o pedaço a repetir: nada, esperando o primeiro compasso ou com ele escolhido. */
   const [pedaco, setPedaco] = useState<null | 'primeiro' | number>(null);
   const { compassos } = a;
@@ -83,16 +79,16 @@ export function Resultado({ analise: ouvida, acertos, aoAcertar, mudadas, aoMuda
     if (pedaco === null) { ir(compassos[n]!.em); return; }
     const t = trechoDosCompassos(compassos, pedaco, n);
     setPedaco(null);
-    setSubindo(false);
+    largar();
     ir(t.de);
     repetir(t);
-  }, [pedaco, compassos, ir, repetir]);
+  }, [pedaco, compassos, ir, repetir, largar]);
   /** A pessoa escreve o acorde como está vendo, no tom e no capotraste da tela. Guardado, ele fica no tom da gravação. */
   const deVolta = (preso?.casa ?? 0) - noOutro.semitons;
   const corrigir = useCallback((quais: number[], nomes: string[] | null) => aoAcertar(nomes
     ? acertar(acertos, ouvida.compassos, ouvida.tempos, quais, nomes.map((n) => (deVolta ? transporAcorde(n, deVolta, ouvida.tom) : n)))
     : quais.reduce((l, n) => desfazer(l, ouvida.compassos[n]!), acertos)), [aoAcertar, acertos, ouvida, deVolta]);
-  const estudar = useCallback((de: number, ate: number) => { setPedaco(null); ir(de); repetir({ de, ate }); setSubindo(true); }, [ir, repetir]);
+  const estudar = useCallback((de: number, ate: number) => { setPedaco(null); comecarDevagar(de, ate); }, [comecarDevagar]);
   const pararDeRepetir = useCallback(() => repetir(null), [repetir]);
   const { velocidade, parar } = tocador;
   const naGravacao = useMemo<NaGravacao>(() => ({ ouvir: ir, estudar, volta, velocidade, parar: () => { pararDeRepetir(); parar(); } }), [ir, estudar, volta, velocidade, pararDeRepetir, parar]);
@@ -167,11 +163,11 @@ export function Resultado({ analise: ouvida, acertos, aoAcertar, mudadas, aoMuda
           </>
         )}
         <Rotulo>Velocidade</Rotulo>
-        <Pilulas valor={String(tocador.velocidade)} aoEscolher={(v) => { setSubindo(false); tocador.setVelocidade(Number(v)); }} opcoes={VELOCIDADES.map((v) => ({ valor: String(v), rotulo: v === 1 ? 'Normal' : porCento(v) }))} />
+        <Pilulas valor={String(tocador.velocidade)} aoEscolher={(v) => { largar(); tocador.setVelocidade(Number(v)); }} opcoes={VELOCIDADES.map((v) => ({ valor: String(v), rotulo: v === 1 ? 'Normal' : porCento(v) }))} />
         {tocador.volta ? (
           <>
             <Texto>{`Repetindo de ${minutos(tocador.volta.de)} a ${minutos(tocador.volta.ate)}.`}</Texto>
-            {degrau && <Texto suave>{degrau.proxima ? `A ${porCento(degrau.velocidade)}. ${degrau.faltam === 1 ? 'Na próxima volta' : `Em ${degrau.faltam} voltas`} sobe para ${porCento(degrau.proxima)}.` : 'Já está na velocidade da gravação.'}</Texto>}
+            {degrau && <Texto suave>{dizerDegrau(degrau)}</Texto>}
             <Fila>
               {!degrau && <Acao titulo="Estudar devagar" rotulo="Estudar este pedaço devagar. Começa a 50% e sobe a cada duas voltas" aoTocar={() => estudar(volta!.de, volta!.ate)} />}
               <Acao titulo="Parar de repetir" aoTocar={pararDeRepetir} />
@@ -179,7 +175,7 @@ export function Resultado({ analise: ouvida, acertos, aoAcertar, mudadas, aoMuda
           </>
         ) : daVez && (
           <Fila>
-            <Acao titulo={`Repetir ${daVez.nome}`} rotulo={`Repetir ${daVez.nome}, de ${minutos(daVez.em)} a ${minutos(daVez.ate)}`} aoTocar={() => { setPedaco(null); setSubindo(false); repetir({ de: daVez.em, ate: daVez.ate }); }} />
+            <Acao titulo={`Repetir ${daVez.nome}`} rotulo={`Repetir ${daVez.nome}, de ${minutos(daVez.em)} a ${minutos(daVez.ate)}`} aoTocar={() => { setPedaco(null); largar(); repetir({ de: daVez.em, ate: daVez.ate }); }} />
             <Acao titulo={`Estudar ${daVez.nome} devagar`} rotulo={`Estudar ${daVez.nome} devagar, de ${minutos(daVez.em)} a ${minutos(daVez.ate)}. Começa a 50% e sobe a cada duas voltas`} aoTocar={() => estudar(daVez.em, daVez.ate)} />
             {pedaco === null
               ? <Acao titulo="Repetir só alguns compassos" aoTocar={() => setPedaco('primeiro')} />

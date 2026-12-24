@@ -1,7 +1,7 @@
 import type { Analise } from '@mgb/escuta';
 import { describe, expect, it } from 'vitest';
 import type { Faixas } from './ouvinte';
-import { deOndeVem, LEITORES, partituraDe, QUEM_LE } from './partitura-da-gravacao';
+import { deOndeVem, LEITORES, ondeEstudar, partituraDe, QUEM_LE } from './partitura-da-gravacao';
 
 const n = (nota: number, em: number) => ({ nota, em, dura: 0.45, certeza: 1 });
 const a = {
@@ -23,6 +23,13 @@ describe('de onde vêm as notas', () => {
     // Escuta guardada antes de o app ouvir a bateria.
     expect(deOndeVem({ ...a, bateria: undefined }, 'bateria', gravacao, faixas)).toEqual({ som: bateria });
     expect(deOndeVem({ ...a, voz: null }, 'voz', gravacao, null)).toEqual({ som: gravacao });
+  });
+});
+
+describe('em que instrumento estudar', () => {
+  it('no de quem toca, e em nenhum quando o app não tem o desenho', () => {
+    expect((['piano', 'violao', 'baixo', 'bateria'] as const).map((c) => ondeEstudar(c, 'soa'))).toEqual(['teclado', 'violao', 'baixo', null]);
+    expect((['soa', 'guitarra', 'mib', 'grave'] as const).map((q) => ondeEstudar('solo', q))).toEqual(['teclado', 'violao', null, null]);
   });
 });
 
