@@ -275,6 +275,15 @@ describe.skipIf(!temBanco)('ensino pela API', () => {
     expect((await app.inject({ url: '/v1/aulas/teclado-9-9' })).statusCode).toBe(404);
   });
 
+  it('o texto das aulas sai no idioma pedido', async () => {
+    const ingles = { 'accept-language': 'en-US' };
+    const aula = (await app.inject({ url: '/v1/aulas/violao-1-1', headers: ingles })).json();
+    expect(aula.titulo).not.toBe(buscarAula('violao-1-1')!.titulo);
+    const trilhas = (await app.inject({ url: '/v1/trilhas', headers: ingles })).json();
+    expect(trilhas.itens[0].modulos[0].aulas[0].titulo).not.toBe(TRILHAS[0]!.modulos[0]!.aulas[0]!.titulo);
+    expect((await app.inject({ url: '/v1/trilhas' })).json().itens[0].modulos[0].aulas[0].titulo).toBe(TRILHAS[0]!.modulos[0]!.aulas[0]!.titulo);
+  });
+
   it('progresso pede login', async () => {
     expect((await app.inject({ url: '/v1/progresso' })).statusCode).toBe(401);
   });
