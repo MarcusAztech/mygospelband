@@ -1,7 +1,8 @@
+import { LOCALE, tr } from '@/lib/idioma';
 import type { PapelMembro } from '@mgb/contratos';
 
 export const NOME_PAPEL: Record<PapelMembro, string> = {
-  lider: 'Líder', musico: 'Músico', aluno: 'Aluno', professor: 'Professor', admin: 'Administrador',
+  lider: tr('Líder'), musico: tr('Músico'), aluno: tr('Aluno'), professor: tr('Professor'), admin: tr('Administrador'),
 };
 
 export const ehGestao = (p: PapelMembro) => p === 'lider' || p === 'admin';
@@ -13,5 +14,5 @@ export function papeisQuePodeDar(meu: PapelMembro): PapelMembro[] {
 
 /** Ordem da lista: liderança primeiro, depois por nome. */
 export function ordenarMembros<T extends { nome: string; papel: PapelMembro }>(lista: T[]): T[] {
-  return [...lista].sort((a, b) => Number(ehGestao(b.papel)) - Number(ehGestao(a.papel)) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  return [...lista].sort((a, b) => Number(ehGestao(b.papel)) - Number(ehGestao(a.papel)) || a.nome.localeCompare(b.nome, LOCALE));
 }

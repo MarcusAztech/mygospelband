@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useMemo, useSyncExternalStore } from 'react';
@@ -23,9 +24,9 @@ export function CartaoRevisao() {
   const convite = data && conviteDaRevisao(data);
   if (!convite) return null;
   return (
-    <Cartao titulo="Revisão rápida">
+    <Cartao titulo={tr('Revisão rápida')}>
       <Texto>{convite}</Texto>
-      <Botao secundario titulo="Rever tudo de uma vez" onPress={() => router.push('/revisao-rapida')} />
+      <Botao secundario titulo={tr('Rever tudo de uma vez')} onPress={() => router.push('/revisao-rapida')} />
     </Cartao>
   );
 }

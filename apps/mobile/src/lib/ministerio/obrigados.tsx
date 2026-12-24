@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { MembroDoMinisterio } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -8,7 +9,7 @@ import { Avatar } from '../avatar';
 import { Cartao, Texto } from '../componentes';
 import { cores, espaco, fontes, raio } from '../tema';
 
-const SUGESTOES = ['Valeu por servir com a gente!', 'Obrigado por chegar cedo e ajudar a montar.', 'Que bênção tocar com você!'];
+const SUGESTOES = [tr('Valeu por servir com a gente!'), tr('Obrigado por chegar cedo e ajudar a montar.'), tr('Que bênção tocar com você!')];
 
 /** "Obrigado" a quem serviu: quem é do ministério escolhe a pessoa e manda um recado curto; o ministério vê. */
 export function ObrigadosDoMinisterio({ igrejaId, ministerioId, token, membros, meuId }: {
@@ -33,29 +34,29 @@ export function ObrigadosDoMinisterio({ igrejaId, ministerioId, token, membros, 
   const visiveis = verTodos ? itens : itens.slice(0, 4);
 
   return (
-    <Cartao titulo="💛 Obrigados">
-      {itens.length === 0 && <Texto suave>Alguém fez a diferença no último encontro? Agradeça aqui. A pessoa recebe no celular e o ministério vê.</Texto>}
+    <Cartao titulo={tr('💛 Obrigados')}>
+      {itens.length === 0 && <Texto suave>{tr('Alguém fez a diferença no último encontro? Agradeça aqui. A pessoa recebe no celular e o ministério vê.')}</Texto>}
       {visiveis.map((o) => (
         <View key={o.id} style={estilos.item}>
-          <Text style={estilos.quem}>{`${o.de ?? 'Alguém'} → ${o.paraMim ? 'você' : o.para}`}</Text>
+          <Text style={estilos.quem}>{`${o.de ?? tr('Alguém')} → ${o.paraMim ? tr('você') : o.para}`}</Text>
           <Text style={estilos.texto}>{o.texto}</Text>
           {(o.meu || lideranca) && (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Apagar o obrigado para ${o.para}`} disabled={apagar.isPending}
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Apagar o obrigado para {0}', o.para)} disabled={apagar.isPending}
               onPress={() => apagar.mutate(o.id)} style={estilos.acao}>
-              <Text style={estilos.alerta}>Apagar</Text>
+              <Text style={estilos.alerta}>{tr('Apagar')}</Text>
             </Pressable>
           )}
         </View>
       ))}
       {itens.length > 4 && (
         <Pressable accessibilityRole="button" aria-expanded={verTodos} onPress={() => setVerTodos(!verTodos)} style={estilos.acao}>
-          <Text style={estilos.link}>{verTodos ? 'Mostrar menos' : `Ver todos (${itens.length})`}</Text>
+          <Text style={estilos.link}>{verTodos ? tr('Mostrar menos') : tr('Ver todos ({0})', itens.length)}</Text>
         </Pressable>
       )}
-      {!aberto && outros.length > 0 && <Botao secundario titulo="Agradecer alguém" onPress={() => setAberto(true)} />}
+      {!aberto && outros.length > 0 && <Botao secundario titulo={tr('Agradecer alguém')} onPress={() => setAberto(true)} />}
       {aberto && (
         <View style={{ gap: espaco.p }}>
-          <Text style={estilos.suave}>Para quem?</Text>
+          <Text style={estilos.suave}>{tr('Para quem?')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p }}>
             {outros.map((p) => (
               <Pressable key={p.usuarioId} accessibilityRole="radio" aria-checked={para === p.usuarioId} onPress={() => setPara(p.usuarioId)}
@@ -65,7 +66,7 @@ export function ObrigadosDoMinisterio({ igrejaId, ministerioId, token, membros, 
               </Pressable>
             ))}
           </View>
-          <Campo value={texto} onChangeText={(t) => setTexto(t.slice(0, 200))} accessibilityLabel="Recado de agradecimento" placeholder="Ex.: Valeu por segurar o som no domingo!" multiline />
+          <Campo value={texto} onChangeText={(t) => setTexto(t.slice(0, 200))} accessibilityLabel={tr('Recado de agradecimento')} placeholder={tr('Ex.: Valeu por segurar o som no domingo!')} multiline />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p }}>
             {SUGESTOES.map((s) => (
               <Pressable key={s} accessibilityRole="button" onPress={() => setTexto(s)} style={estilos.chip}>
@@ -75,8 +76,8 @@ export function ObrigadosDoMinisterio({ igrejaId, ministerioId, token, membros, 
           </View>
           {agradecer.isError && <Texto>{agradecer.error.message}</Texto>}
           <View style={{ flexDirection: 'row', gap: espaco.p }}>
-            <View style={{ flex: 1 }}><Botao titulo="Mandar" onPress={() => agradecer.mutate()} carregando={agradecer.isPending} desabilitado={!para || texto.trim().length < 3} /></View>
-            <View style={{ flex: 1 }}><Botao secundario titulo="Fechar" onPress={() => setAberto(false)} /></View>
+            <View style={{ flex: 1 }}><Botao titulo={tr('Mandar')} onPress={() => agradecer.mutate()} carregando={agradecer.isPending} desabilitado={!para || texto.trim().length < 3} /></View>
+            <View style={{ flex: 1 }}><Botao secundario titulo={tr('Fechar')} onPress={() => setAberto(false)} /></View>
           </View>
         </View>
       )}
@@ -93,14 +94,14 @@ export function ObrigadosNoHoje({ igrejaId, token }: { igrejaId: string; token: 
   const novos = (q.data?.itens ?? []).filter((o) => !o.visto);
   if (novos.length === 0) return null;
   return (
-    <Cartao titulo={novos.length === 1 ? '💛 Alguém agradeceu você' : `💛 ${novos.length} pessoas agradeceram você`}>
+    <Cartao titulo={novos.length === 1 ? tr('💛 Alguém agradeceu você') : tr('💛 {0} pessoas agradeceram você', novos.length)}>
       {novos.slice(0, 3).map((o) => (
         <View key={o.id} style={estilos.item}>
-          <Text style={estilos.quem}>{`${o.de ?? 'Alguém'} · ${o.ministerio}`}</Text>
+          <Text style={estilos.quem}>{`${o.de ?? tr('Alguém')} · ${o.ministerio}`}</Text>
           <Text style={estilos.texto}>{o.texto}</Text>
         </View>
       ))}
-      <Botao secundario titulo="Amém, obrigado!" onPress={() => visto.mutate()} carregando={visto.isPending} />
+      <Botao secundario titulo={tr('Amém, obrigado!')} onPress={() => visto.mutate()} carregando={visto.isPending} />
     </Cartao>
   );
 }

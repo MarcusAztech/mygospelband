@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -25,14 +26,14 @@ export function MandarNaConversa({ culto, titulo, igrejaId, token }: { culto: Cu
   if (mandar.isSuccess) {
     return (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.p, alignItems: 'center' }}>
-        <Texto>✓ Mandado na conversa do ministério.</Texto>
-        <Botao secundario titulo="Abrir a conversa" onPress={abrir} />
+        <Texto>{tr('✓ Mandado na conversa do ministério.')}</Texto>
+        <Botao secundario titulo={tr('Abrir a conversa')} onPress={abrir} />
       </View>
     );
   }
   return (
     <>
-      <Botao secundario titulo="Mandar na conversa do ministério" onPress={() => mandar.mutate()} carregando={mandar.isPending} />
+      <Botao secundario titulo={tr('Mandar na conversa do ministério')} onPress={() => mandar.mutate()} carregando={mandar.isPending} />
       {mandar.isError && <Texto>{mandar.error.message}</Texto>}
     </>
   );

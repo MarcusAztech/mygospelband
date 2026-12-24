@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { TreinosRapidos } from '@mgb/contratos';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -18,19 +19,19 @@ export function CartaoTreinosRapidos() {
   const { meus, outros } = separarTreinos(treinos.data?.itens ?? []);
   const agora = meus.find((i) => i.tipo === treinos.data?.sugestao);
   return (
-    <Cartao titulo="Treinos rápidos">
-      <Texto suave>Poucos minutos cada, com as músicas da sua igreja quando elas têm cifra.</Texto>
+    <Cartao titulo={tr('Treinos rápidos')}>
+      <Texto suave>{tr('Poucos minutos cada, com as músicas da sua igreja quando elas têm cifra.')}</Texto>
       {treinos.isPending && <ActivityIndicator />}
       {treinos.isError && (
         <>
           <Texto suave>{treinos.error.message}</Texto>
-          <Botao secundario titulo="Tentar de novo" onPress={() => treinos.refetch()} />
+          <Botao secundario titulo={tr('Tentar de novo')} onPress={() => treinos.refetch()} />
         </>
       )}
       {treinos.data && agora && <Linha item={agora} treinos={treinos.data} />}
       {treinos.data && porAssunto(meus).map((a) => <Assunto key={a.nome} {...a} treinos={treinos.data} />)}
       {outros.length > 0 && (
-        <Botao secundario titulo={abertos ? 'Esconder os outros' : `Ver mais ${outros.length}, de outros instrumentos`} onPress={() => setAbertos(!abertos)} />
+        <Botao secundario titulo={abertos ? tr('Esconder os outros') : tr('Ver mais {0}, de outros instrumentos', outros.length)} onPress={() => setAbertos(!abertos)} />
       )}
       {treinos.data && abertos && outros.map((i) => <Linha key={i.tipo} item={i} treinos={treinos.data} />)}
     </Cartao>
@@ -62,13 +63,13 @@ function Linha({ item, treinos: { hoje, sugestao, motivoDaSugestao } }: { item: 
   const motivo = sugerido ? motivoDaSugestao : null;
   const situacao = situacaoDoTreino(item, hoje);
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`${nome}${sugerido ? ', sugestão de agora' : ''}. ${explica} ${motivo ?? ''} ${situacao}`}
+    <Pressable accessibilityRole="link" accessibilityLabel={`${nome}${sugerido ? tr(', sugestão de agora') : ''}. ${explica} ${motivo ?? ''} ${situacao}`}
       onPress={() => router.push(rota)} style={({ pressed }) => [estilos.linha, pressed && { opacity: 0.7 }]}>
       <Text style={estilos.icone}>{icone}</Text>
       <View style={estilos.meio}>
         <View style={estilos.topo}>
           <Text style={estilos.nome}>{nome}</Text>
-          {sugerido && <Etiqueta tom="ambar">Agora</Etiqueta>}
+          {sugerido && <Etiqueta tom="ambar">{tr('Agora')}</Etiqueta>}
         </View>
         <Texto suave>{explica}</Texto>
         {motivo && <Texto>{motivo}</Texto>}

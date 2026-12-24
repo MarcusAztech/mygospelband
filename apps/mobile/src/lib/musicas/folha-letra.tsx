@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { ehAcorde, lerLetra, transporAcorde, type Letra, type Trecho } from '@mgb/contratos';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -50,15 +51,15 @@ export function FolhaLetra({ letra, tom, escala = 1, destaque, aoDestacar, mudo,
     <View style={estilos.folha}>
       {temAcorde && ver !== 'letra' && (
         <View style={estilos.topo}>
-          <View style={{ flex: 1 }}><Texto suave>{!cifra ? 'Só a letra' : `${graus ? `Cifra em graus, no tom ${chegada}` : chegada ? `Cifra em ${chegada}` : 'Cifra como foi escrita, sem tom informado'}. Toque num acorde para ver como se faz.`}</Texto></View>
+          <View style={{ flex: 1 }}><Texto suave>{!cifra ? tr('Só a letra') : tr('{0}. Toque num acorde para ver como se faz.', graus ? tr('Cifra em graus, no tom {0}', chegada) : chegada ? tr('Cifra em {0}', chegada) : tr('Cifra como foi escrita, sem tom informado'))}</Texto></View>
           <View style={estilos.botoes}>
-            {cifra && temGraus && <Acao titulo={graus ? 'Em acordes' : 'Em graus'} aoTocar={() => setQuerGraus(!graus)} />}
-            {!ver && <Acao titulo={cifra ? 'Só a letra' : 'Com cifra'} aoTocar={() => setCifra((c) => !c)} />}
+            {cifra && temGraus && <Acao titulo={graus ? tr('Em acordes') : tr('Em graus')} aoTocar={() => setQuerGraus(!graus)} />}
+            {!ver && <Acao titulo={cifra ? tr('Só a letra') : tr('Com cifra')} aoTocar={() => setCifra((c) => !c)} />}
           </View>
         </View>
       )}
       {/* No meio do culto a tela fica só com a cifra. */}
-      {temAcorde && cifra && !mudo && <Fila><Acao titulo={todos ? 'Fechar os acordes' : 'Ver todos os acordes'} aoTocar={() => setTodos((t) => !t)} /></Fila>}
+      {temAcorde && cifra && !mudo && <Fila><Acao titulo={todos ? tr('Fechar os acordes') : tr('Ver todos os acordes')} aoTocar={() => setTodos((t) => !t)} /></Fila>}
       {temAcorde && cifra && !mudo && todos && <AcordesDaMusica acordes={acordesDaLetra(letra, tom)} aoAbrir={setAberto} />}
       {linhas.map((l, n) => {
         if (l.tipo === 'vazia') return <View key={n} style={estilos.vazia} />;
@@ -87,7 +88,7 @@ function Pedaco({ trecho: t, semLetra, comAcorde, mover, chegada, graus, escala,
 }) {
   const acorde = t.acorde && transporAcorde(t.acorde, mover, chegada);
   const escrito = acorde && graus ? acordeEmGrau(acorde, chegada) : acorde;
-  const abre = acorde && ehAcorde(acorde) ? { onPress: () => aoAbrir(acorde), accessibilityRole: 'button' as const, accessibilityLabel: `Ver o acorde ${acorde}` } : {};
+  const abre = acorde && ehAcorde(acorde) ? { onPress: () => aoAbrir(acorde), accessibilityRole: 'button' as const, accessibilityLabel: tr('Ver o acorde {0}', acorde) } : {};
   return (
     <View>
       {comAcorde && <Text {...abre} style={[estilos.acorde, escala !== 1 && { fontSize: 14 * escala, lineHeight: 20 * escala }, semLetra && { fontSize: 20 * escala, lineHeight: 30 * escala, paddingRight: 16 }]}>{escrito || ' '}</Text>}

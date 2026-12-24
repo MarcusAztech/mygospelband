@@ -14,6 +14,10 @@ import { ProvedorSessao } from '@/lib/sessao';
 import { ProvedorTema, useTema } from '@/lib/tema-contexto';
 import { BotaoVoltar } from '@/lib/voltar';
 import { cores } from '@/lib/tema';
+import { LOCALE } from '@/lib/idioma';
+
+// Na web, o leitor de tela e o tradutor do navegador precisam saber o idioma da página.
+if (typeof document !== 'undefined') document.documentElement.lang = LOCALE;
 
 /** Espaço do botão Voltar e das margens; o título comprido termina em reticências em vez de empurrar a tela. */
 const FORA_DO_TITULO = 124;

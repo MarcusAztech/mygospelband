@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { ItemRepertorio, Preparo } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -32,10 +33,10 @@ function Barra({ percentual, rotulo }: { percentual: number; rotulo: string }) {
 /** Para a liderança, na tela do culto: o quanto a equipe está pronta e quem precisa treinar o quê. */
 export function ProntidaoEquipe({ cultoId, igrejaId, token }: { cultoId: string; igrejaId: string; token: string }) {
   const { data, isError } = useProntidao(token, igrejaId, cultoId);
-  if (!data) return isError ? <Cartao titulo="Prontidão da equipe"><Texto suave>Não consegui carregar a prontidão.</Texto></Cartao> : null;
+  if (!data) return isError ? <Cartao titulo={tr('Prontidão da equipe')}><Texto suave>{tr('Não consegui carregar a prontidão.')}</Texto></Cartao> : null;
   return (
-    <Cartao titulo="Prontidão da equipe" acao={data.percentual === null ? undefined : <NumeroVivo valor={data.percentual} sufixo="%" style={estilos.numero} />}>
-      {data.percentual !== null && <Barra percentual={data.percentual} rotulo="Prontidão da equipe" />}
+    <Cartao titulo={tr('Prontidão da equipe')} acao={data.percentual === null ? undefined : <NumeroVivo valor={data.percentual} sufixo="%" style={estilos.numero} />}>
+      {data.percentual !== null && <Barra percentual={data.percentual} rotulo={tr('Prontidão da equipe')} />}
       <Texto>{fraseDaEquipe(data)}</Texto>
       {data.percentual !== null && data.pessoas.map((p) => {
         const falta = faltaTreinar(p);
@@ -47,13 +48,13 @@ export function ProntidaoEquipe({ cultoId, igrejaId, token }: { cultoId: string;
                 <View style={{ flex: 1 }}><Texto forte>{p.nome}</Texto></View>
                 <Text style={estilos.percentual}>{`${p.percentual}%`}</Text>
               </View>
-              <Barra percentual={p.percentual ?? 0} rotulo={`Prontidão de ${p.nome}`} />
-              <Texto suave>{`${juntar(p.funcoes)} · ${falta.length ? `falta ${juntar(falta.map((m) => m.titulo))}` : 'tudo pronto'}`}</Texto>
+              <Barra percentual={p.percentual ?? 0} rotulo={tr('Prontidão de {0}', p.nome)} />
+              <Texto suave>{`${juntar(p.funcoes)} · ${falta.length ? tr('falta {0}', juntar(falta.map((m) => m.titulo))) : tr('tudo pronto')}`}</Texto>
             </View>
           </View>
         );
       })}
-      {data.pessoas.length > 0 && <Texto suave>Cada pessoa marca o próprio preparo na tela Hoje.</Texto>}
+      {data.pessoas.length > 0 && <Texto suave>{tr('Cada pessoa marca o próprio preparo na tela Hoje.')}</Texto>}
     </Cartao>
   );
 }
@@ -66,13 +67,13 @@ export function MeuPreparo({ cultoId, igrejaId, token, usuarioId, repertorio }: 
   const eu = data?.pessoas.find((p) => p.usuarioId === usuarioId);
   // Quem recusou não aparece na prontidão, e enquanto carrega (ou sem conexão) as músicas continuam à vista.
   const musicas = eu?.musicas ?? repertorio.filter((m, n) => repertorio.findIndex((x) => x.musicaId === m.musicaId) === n);
-  if (musicas.length === 0) return <Texto suave>As músicas ainda não foram escolhidas.</Texto>;
+  if (musicas.length === 0) return <Texto suave>{tr('As músicas ainda não foram escolhidas.')}</Texto>;
   return (
     <>
       {eu && eu.percentual !== null && (
         <>
-          <Texto forte>{`Seu preparo: ${eu.percentual}%`}</Texto>
-          <Barra percentual={eu.percentual} rotulo="Seu preparo" />
+          <Texto forte>{tr('Seu preparo: {0}%', eu.percentual)}</Texto>
+          <Barra percentual={eu.percentual} rotulo={tr('Seu preparo')} />
         </>
       )}
       {musicas.map((m) => (
@@ -89,7 +90,7 @@ function LinhaMusica({ musica, preparo, igrejaId, token }: {
   const voo = useVoo(`musica:${musica.musicaId}`);
   return (
     <View style={estilos.musica}>
-      <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${musica.titulo}`} style={estilos.linha}
+      <Pressable accessibilityRole="link" accessibilityLabel={tr('Abrir {0}', musica.titulo)} style={estilos.linha}
         onPress={() => voo.ir(() => router.push({ pathname: '/musica/[id]', params: { id: musica.musicaId, igrejaId } }))}>
         <View ref={voo.ref} style={estilos.tom}><Text style={estilos.textoTom}>{musica.tom ?? '–'}</Text></View>
         <View style={{ flex: 1 }}><Texto>{musica.titulo}</Texto></View>
@@ -120,13 +121,13 @@ export function PreparoDaPassada({ feitas, cultoId, igrejaId, token, usuarioId }
     mutationFn: async () => { for (const n of novos) await api.marcarPreparo(token, igrejaId, n.musicaId, n.estado); },
     onSettled: () => cliente.invalidateQueries({ queryKey: ['cultos', igrejaId], predicate: (q) => q.queryKey[2] === 'prontidao' }),
   });
-  if (!novos.length) return marcar.isSuccess ? <Cartao><Texto forte>Preparo atualizado. A liderança já vê como você está.</Texto></Cartao> : null;
+  if (!novos.length) return marcar.isSuccess ? <Cartao><Texto forte>{tr('Preparo atualizado. A liderança já vê como você está.')}</Texto></Cartao> : null;
   return (
-    <Cartao titulo="Atualizar meu preparo?">
+    <Cartao titulo={tr('Atualizar meu preparo?')}>
       <Texto>{fraseDoPreparo(novos)}</Texto>
-      <Texto suave>A liderança vê como você está em cada música, nunca a nota.</Texto>
-      {marcar.isError && <Texto suave>{`Não salvou: ${marcar.error.message}`}</Texto>}
-      <Botao titulo="Atualizar" desabilitado={marcar.isPending} onPress={() => marcar.mutate()} />
+      <Texto suave>{tr('A liderança vê como você está em cada música, nunca a nota.')}</Texto>
+      {marcar.isError && <Texto suave>{tr('Não salvou: {0}', marcar.error.message)}</Texto>}
+      <Botao titulo={tr('Atualizar')} desabilitado={marcar.isPending} onPress={() => marcar.mutate()} />
     </Cartao>
   );
 }
@@ -142,7 +143,7 @@ function MarcarPreparo({ preparo, titulo, igrejaId, token }: { preparo: Preparo;
   return (
     <View style={{ gap: espaco.pp }}>
       <Festa quando={marcar.isSuccess && marcar.variables === 'pronta'} />
-      <View style={estilos.opcoes} accessibilityRole="radiogroup" accessibilityLabel={`Como você está em ${titulo}`}>
+      <View style={estilos.opcoes} accessibilityRole="radiogroup" accessibilityLabel={tr('Como você está em {0}', titulo)}>
         {ESTADOS.map((o) => {
           const ativa = o.valor === estado;
           return (
@@ -155,8 +156,8 @@ function MarcarPreparo({ preparo, titulo, igrejaId, token }: { preparo: Preparo;
           );
         })}
       </View>
-      {preparo.rever && !marcar.isPending && <Texto suave>Faz tempo que você marcou como pronta. Passe de novo e confirme.</Texto>}
-      {marcar.isError && <Texto suave>{`Não salvou: ${marcar.error.message}`}</Texto>}
+      {preparo.rever && !marcar.isPending && <Texto suave>{tr('Faz tempo que você marcou como pronta. Passe de novo e confirme.')}</Texto>}
+      {marcar.isError && <Texto suave>{tr('Não salvou: {0}', marcar.error.message)}</Texto>}
     </View>
   );
 }

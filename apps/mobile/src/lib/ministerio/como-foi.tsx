@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { NOMES_NOTA, type Culto, type NotaEncontro } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -33,11 +34,11 @@ function ResumoDaLideranca({ igrejaId, token, cultoId }: { igrejaId: string; tok
   const q = useQuery({ queryKey: ['retornos', cultoId], queryFn: () => api.retornos(token, igrejaId, cultoId) });
   if (!q.data) return null;
   const { resumo, itens } = q.data;
-  if (resumo.responderam === 0) return <Texto suave>{`Ninguém da escala contou ainda (${resumo.naEscala} na escala).`}</Texto>;
+  if (resumo.responderam === 0) return <Texto suave>{tr('Ninguém da escala contou ainda ({0} na escala).', resumo.naEscala)}</Texto>;
   return (
     <View style={{ gap: espaco.p }}>
       <Text style={estilos.resumo}>
-        {`${resumo.responderam} de ${resumo.naEscala} contaram · `}
+        {tr('{0} de {1} contaram · ', resumo.responderam, resumo.naEscala)}
         {NOTAS.map((n) => `${CARAS[n]} ${resumo.contagem[n] ?? 0}`).join('   ')}
       </Text>
       {itens.filter((i) => i.funcionou || i.melhorar).map((i) => (
@@ -81,23 +82,23 @@ export function ComoFoi({ culto, igrejaId, token, lider }: { culto: Culto; igrej
   const mostrarForm = podeContar && (!retorno || editando);
 
   return (
-    <Cartao titulo="Como foi?" acao={retorno ? <Etiqueta tom="marca">{`Você: ${CARAS[retorno.nota]}`}</Etiqueta> : undefined}>
+    <Cartao titulo={tr('Como foi?')} acao={retorno ? <Etiqueta tom="marca">{tr('Você: {0}', CARAS[retorno.nota])}</Etiqueta> : undefined}>
       {mostrarForm && (
         <>
           <Notas nota={nota} aoEscolher={setNota} />
-          <Campo value={funcionou} onChangeText={setFuncionou} maxLength={500} accessibilityLabel="O que funcionou"
-            placeholder="O que funcionou? (opcional)" />
-          <Campo value={melhorar} onChangeText={setMelhorar} maxLength={500} accessibilityLabel="O que dá para melhorar"
-            placeholder="O que dá para melhorar? (opcional)" />
+          <Campo value={funcionou} onChangeText={setFuncionou} maxLength={500} accessibilityLabel={tr('O que funcionou')}
+            placeholder={tr('O que funcionou? (opcional)')} />
+          <Campo value={melhorar} onChangeText={setMelhorar} maxLength={500} accessibilityLabel={tr('O que dá para melhorar')}
+            placeholder={tr('O que dá para melhorar? (opcional)')} />
           {salvar.isError && <Texto>{salvar.error.message}</Texto>}
-          <Botao titulo={retorno ? 'Salvar' : 'Contar'} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!nota} />
-          {!lider && <Texto suave>Só a liderança vê o que você contar.</Texto>}
+          <Botao titulo={retorno ? tr('Salvar') : tr('Contar')} onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!nota} />
+          {!lider && <Texto suave>{tr('Só a liderança vê o que você contar.')}</Texto>}
         </>
       )}
       {retorno && !editando && (
         <View style={{ gap: 4 }}>
-          <Texto>{`Você achou: ${NOMES_NOTA[retorno.nota]}.`}</Texto>
-          {podeContar && <Botao secundario titulo="Mudar o que eu disse" onPress={() => setEditando(true)} />}
+          <Texto>{tr('Você achou: {0}.', NOMES_NOTA[retorno.nota])}</Texto>
+          {podeContar && <Botao secundario titulo={tr('Mudar o que eu disse')} onPress={() => setEditando(true)} />}
         </View>
       )}
       {lider && <ResumoDaLideranca igrejaId={igrejaId} token={token} cultoId={culto.id} />}
@@ -119,11 +120,11 @@ export function ComoFoiNoHoje({ igrejaId, token }: { igrejaId: string; token: st
   const abrir = (id: string) => router.push({ pathname: '/culto/[id]', params: { id, igrejaId } });
   if (dado) {
     return (
-      <Cartao titulo="Valeu por contar!">
-        <Texto>{`${CARAS[dado.nota]} ${NOMES_NOTA[dado.nota]}. Quer dizer o que funcionou ou o que dá para melhorar?`}</Texto>
+      <Cartao titulo={tr('Valeu por contar!')}>
+        <Texto>{tr('{0} {1}. Quer dizer o que funcionou ou o que dá para melhorar?', CARAS[dado.nota], NOMES_NOTA[dado.nota])}</Texto>
         <View style={estilos.acoes}>
-          <Botao secundario titulo="Contar mais" onPress={() => abrir(dado.cultoId)} />
-          <Botao secundario titulo="Pronto" onPress={() => { setDado(null); void cliente.invalidateQueries({ queryKey: ['sem-retorno', igrejaId] }); }} />
+          <Botao secundario titulo={tr('Contar mais')} onPress={() => abrir(dado.cultoId)} />
+          <Botao secundario titulo={tr('Pronto')} onPress={() => { setDado(null); void cliente.invalidateQueries({ queryKey: ['sem-retorno', igrejaId] }); }} />
         </View>
       </Cartao>
     );
@@ -131,10 +132,10 @@ export function ComoFoiNoHoje({ igrejaId, token }: { igrejaId: string; token: st
   if (!e) return null;
   const nome = e.titulo ? `“${e.titulo}”` : e.tipo === 'ensaio' ? 'o ensaio' : e.tipo === 'evento' ? 'o evento' : 'o culto';
   return (
-    <Cartao titulo={`Como foi ${nome}?`} acao={<Etiqueta>{dataBonita(e.data)}</Etiqueta>}>
+    <Cartao titulo={tr('Como foi {0}?', nome)} acao={<Etiqueta>{dataBonita(e.data)}</Etiqueta>}>
       <Notas grande nota={dar.variables?.cultoId === e.cultoId ? dar.variables.nota : null} aoEscolher={(nota) => dar.mutate({ cultoId: e.cultoId, nota })} />
       {dar.isError && <Texto>{dar.error.message}</Texto>}
-      <Texto suave>Só a liderança vê. Ajuda a preparar o próximo.</Texto>
+      <Texto suave>{tr('Só a liderança vê. Ajuda a preparar o próximo.')}</Texto>
     </Cartao>
   );
 }

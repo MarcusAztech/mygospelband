@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -20,7 +21,7 @@ export function FaltaNoRepertorio({ cultos, igrejaId, token }: { cultos: Culto[]
   const falta = faltaNoRepertorio(culto, letras.data.itens);
   if (falta.length === 0) return null;
   return (
-    <Cartao titulo="Para completar no repertório" acao={<Etiqueta tom="ambar">{String(falta.length)}</Etiqueta>}>
+    <Cartao titulo={tr('Para completar no repertório')} acao={<Etiqueta tom="ambar">{String(falta.length)}</Etiqueta>}>
       <Texto suave>{dataBonita(culto.data)}</Texto>
       {falta.slice(0, MOSTRAR).map((f, n) => (
         <Pressable key={`${f.musicaId}-${n}`} accessibilityRole="link" accessibilityLabel={`${f.titulo}. ${f.texto}`} style={estilos.linha}
@@ -34,7 +35,7 @@ export function FaltaNoRepertorio({ cultos, igrejaId, token }: { cultos: Culto[]
           <Text style={estilos.seta}>›</Text>
         </Pressable>
       ))}
-      {falta.length > MOSTRAR && <Texto suave>{`E mais ${falta.length - MOSTRAR}.`}</Texto>}
+      {falta.length > MOSTRAR && <Texto suave>{tr('E mais {0}.', falta.length - MOSTRAR)}</Texto>}
     </Cartao>
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto } from '@mgb/contratos';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { View } from 'react-native';
@@ -19,16 +20,16 @@ export function MinhaResposta({ culto, usuarioId, igrejaId, token }: { culto: Cu
   });
   const minha = minhasProximas([culto], usuarioId, new Date())[0];
   if (!minha) return null;
-  const funcoes = minha.minhas.map((e) => `${e.funcao}${e.tom ? ` (tom ${e.tom})` : ''}`).join(' e ');
+  const funcoes = minha.minhas.map((e) => `${tr(e.funcao)}${e.tom ? tr(' (tom {0})', e.tom) : ''}`).join(tr(' e '));
   return (
-    <Cartao titulo="Sua escala">
-      <Texto forte>{`Você: ${funcoes}`}</Texto>
-      {minha.situacao === 'confirmado' && <Texto suave>✓ Presença confirmada.</Texto>}
-      {minha.situacao === 'recusado' && <Texto suave>Você avisou que não pode. A liderança já foi avisada.</Texto>}
+    <Cartao titulo={tr('Sua escala')}>
+      <Texto forte>{tr('Você: {0}', funcoes)}</Texto>
+      {minha.situacao === 'confirmado' && <Texto suave>{tr('✓ Presença confirmada.')}</Texto>}
+      {minha.situacao === 'recusado' && <Texto suave>{tr('Você avisou que não pode. A liderança já foi avisada.')}</Texto>}
       {minha.situacao === 'pendente' && !minha.minhas.some((e) => e.troca) && (
         <View style={{ flexDirection: 'row', gap: espaco.p }}>
-          <View style={{ flex: 1 }}><Botao titulo="Vou tocar" onPress={() => responder.mutate('confirmado')} carregando={responder.isPending && responder.variables === 'confirmado'} /></View>
-          <View style={{ flex: 1 }}><Botao secundario titulo="Não posso" onPress={() => responder.mutate('recusado')} carregando={responder.isPending && responder.variables === 'recusado'} /></View>
+          <View style={{ flex: 1 }}><Botao titulo={tr('Vou tocar')} onPress={() => responder.mutate('confirmado')} carregando={responder.isPending && responder.variables === 'confirmado'} /></View>
+          <View style={{ flex: 1 }}><Botao secundario titulo={tr('Não posso')} onPress={() => responder.mutate('recusado')} carregando={responder.isPending && responder.variables === 'recusado'} /></View>
         </View>
       )}
       {minha.situacao !== 'recusado' && <PedirTroca minhas={minha.minhas} igrejaId={igrejaId} token={token} />}

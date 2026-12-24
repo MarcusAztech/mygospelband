@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto } from '@mgb/contratos';
 
 /* Rascunho da escala: a liderança monta com calma e a banda só vê, e é avisada, ao publicar. Sem React Native, para testar. */
@@ -15,10 +16,10 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 /** "3 pessoas em rascunho, em 2 encontros." */
 export function fraseDoRascunho({ cultoIds, pessoas }: ResumoDoRascunho): string {
-  return `${plural(pessoas, 'pessoa', 'pessoas')} em rascunho${cultoIds.length > 1 ? `, em ${cultoIds.length} encontros` : ''}.`;
+  return tr('{0} em rascunho{1}.', plural(pessoas, tr('pessoa'), tr('pessoas')), cultoIds.length > 1 ? tr(', em {0} encontros', cultoIds.length) : '');
 }
 
 /** O que dizer no lugar da escala vazia. */
 export function fraseSemEscala(culto: Pick<Culto, 'escalaEmRascunho'>): string {
-  return culto.escalaEmRascunho ? 'A liderança ainda está montando esta escala.' : 'Ninguém escalado ainda.';
+  return culto.escalaEmRascunho ? tr('A liderança ainda está montando esta escala.') : tr('Ninguém escalado ainda.');
 }

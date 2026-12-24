@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { baixarTexto } from '../api';
@@ -21,7 +22,7 @@ export function ImprimirFicha({ cultoId, igrejaId, token }: { cultoId: string; i
   };
   return (
     <View style={{ gap: 6 }}>
-      <Botao secundario titulo="🖨️ Imprimir a ficha do encontro" onPress={() => void imprimir()} />
+      <Botao secundario titulo={tr('🖨️ Imprimir a ficha do encontro')} onPress={() => void imprimir()} />
       {erro && <Texto suave>{erro}</Texto>}
     </View>
   );

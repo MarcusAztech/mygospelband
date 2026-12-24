@@ -1,3 +1,4 @@
+import { tr, LOCALE } from '@/lib/idioma';
 import { faltamNasVagas, fraseDasVagas, podeMarcarCheguei, type Culto, type Membro, type SugestaoEscala } from '@mgb/contratos';
 import { horaCurta } from './cheguei';
 import { resumoDaChegada } from './chegada-resumo';
@@ -28,7 +29,7 @@ export function linkWhatsapp(contato: string, mensagem: string): string | null {
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`;
 }
 
-const STATUS = { pendente: '⏳ sem resposta', confirmado: '✓ confirmou', recusado: '✗ não pode ir' } as const;
+const STATUS = { pendente: tr('⏳ sem resposta'), confirmado: tr('✓ confirmou'), recusado: tr('✗ não pode ir') } as const;
 
 /** Quem recusou: lista quem pode entrar no lugar (rodízio) e troca com um toque. */
 function Substituir({ culto, igrejaId, token, escalaId, funcao, rascunho, aoTrocar }: {
@@ -48,23 +49,23 @@ function Substituir({ culto, igrejaId, token, escalaId, funcao, rascunho, aoTroc
   if (!aberto) {
     return (
       <Pressable accessibilityRole="button" onPress={() => setAberto(true)} style={estilos.substituir}>
-        <Text style={estilos.textoSubstituir}>Achar substituto</Text>
+        <Text style={estilos.textoSubstituir}>{tr('Achar substituto')}</Text>
       </Pressable>
     );
   }
   return (
     <View style={{ gap: 6, marginTop: 4 }}>
-      {lista.isPending && <Texto suave>Procurando…</Texto>}
-      {lista.data?.itens.length === 0 && <Texto suave>Ninguém livre que toque isso. Dá para chamar alguém de fora.</Texto>}
+      {lista.isPending && <Texto suave>{tr('Procurando…')}</Texto>}
+      {lista.data?.itens.length === 0 && <Texto suave>{tr('Ninguém livre que toque isso. Dá para chamar alguém de fora.')}</Texto>}
       {lista.data?.itens.map((p) => (
-        <Pressable key={p.membroId} accessibilityRole="button" accessibilityLabel={`Pôr ${p.nome} no lugar`}
+        <Pressable key={p.membroId} accessibilityRole="button" accessibilityLabel={tr('Pôr {0} no lugar', p.nome)}
           disabled={trocar.isPending} onPress={() => trocar.mutate(p.membroId)} style={estilos.opcaoSub}>
           <Avatar nome={p.nome} pixel={p.avatar} tamanho={28} />
           <View style={{ flex: 1 }}>
             <Texto forte>{p.nome}</Texto>
             <Text style={estilos.textoLinhaFuncao}>{p.motivo}</Text>
           </View>
-          <Text style={estilos.textoSubstituir}>Pôr no lugar</Text>
+          <Text style={estilos.textoSubstituir}>{tr('Pôr no lugar')}</Text>
         </Pressable>
       ))}
       {trocar.isError && <Texto>{trocar.error.message}</Texto>}
@@ -96,14 +97,14 @@ function Funcoes({ escolhidas, aoMudar }: { escolhidas: string[]; aoMudar: (f: s
   return (
     <View style={{ gap: espaco.p }}>
       <View style={estilos.funcoes}>{FUNCOES.map(botao)}</View>
-      <Text style={estilos.grupoFuncoes}>Equipe técnica</Text>
+      <Text style={estilos.grupoFuncoes}>{tr('Equipe técnica')}</Text>
       <View style={estilos.funcoes}>{FUNCOES_TECNICAS.map(botao)}{extras.map(botao)}</View>
       <View style={estilos.outra}>
         <View style={{ flex: 1 }}>
-          <Campo value={outra} onChangeText={setOutra} placeholder="Outra (ex.: Sax)" maxLength={60}
-            onSubmitEditing={somar} accessibilityLabel="Outra função" />
+          <Campo value={outra} onChangeText={setOutra} placeholder={tr('Outra (ex.: Sax)')} maxLength={60}
+            onSubmitEditing={somar} accessibilityLabel={tr('Outra função')} />
         </View>
-        <Botao secundario titulo="Somar" onPress={somar} desabilitado={funcaoLivre(outra).length < 2} />
+        <Botao secundario titulo={tr('Somar')} onPress={somar} desabilitado={funcaoLivre(outra).length < 2} />
       </View>
     </View>
   );
@@ -115,12 +116,12 @@ function Pessoa({ nome, avatar, ativa, escalada, naoPode, aoEscolher }: {
 }) {
   return (
     <Pressable accessibilityRole="button" {...pressionado(ativa)}
-      accessibilityLabel={`${nome}${naoPode ? ', marcou que não pode' : ''}`} onPress={aoEscolher}
+      accessibilityLabel={`${nome}${naoPode ? tr(', marcou que não pode') : ''}`} onPress={aoEscolher}
       style={[estilos.pessoa, ativa && estilos.pessoaAtiva, naoPode && !ativa && { opacity: 0.6 }]}>
       <Avatar nome={nome} pixel={avatar} tamanho={48} />
       <Text style={estilos.nomePessoa} numberOfLines={2}>{nome}</Text>
-      {escalada && <Text style={estilos.jaEscalada}>✓ escalado</Text>}
-      {naoPode && !escalada && <Text style={estilos.naoPode}>não pode</Text>}
+      {escalada && <Text style={estilos.jaEscalada}>{tr('✓ escalado')}</Text>}
+      {naoPode && !escalada && <Text style={estilos.naoPode}>{tr('não pode')}</Text>}
     </Pressable>
   );
 }
@@ -162,11 +163,11 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
   // Do ministério primeiro (com os instrumentos de cada um), depois o resto da igreja.
   const grupos = useMemo(() => {
     const todos = membros.data?.itens ?? [];
-    if (!ministerio) return [{ titulo: 'Membros da igreja', pessoas: todos }];
+    if (!ministerio) return [{ titulo: tr('Membros da igreja'), pessoas: todos }];
     const ids = new Set(ministerio.membros.map((m) => m.membroId));
     return [
-      { titulo: `Do ${ministerio.nome}`, pessoas: todos.filter((m) => ids.has(m.id)) },
-      { titulo: 'Outros da igreja', pessoas: todos.filter((m) => !ids.has(m.id)) },
+      { titulo: tr('Do {0}', ministerio.nome), pessoas: todos.filter((m) => ids.has(m.id)) },
+      { titulo: tr('Outros da igreja'), pessoas: todos.filter((m) => !ids.has(m.id)) },
     ].filter((g) => g.pessoas.length > 0);
   }, [membros.data, ministerio]);
   const escalados = new Set(culto.escala.flatMap((e) => (e.membroId ? [e.membroId] : [])));
@@ -191,8 +192,8 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
       for (const f of convFuncoes) await api.escalarConvidado(token, igrejaId, culto.id, convNome.trim(), convContato.trim(), f, rascunho);
     },
     onSuccess: () => {
-      const data = new Date(culto.data).toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-      const link = linkWhatsapp(convContato, `Oi, ${convNome.trim().split(' ')[0]}! Você topa tocar com a gente (${convFuncoes.join(' e ')}) ${data}${culto.local ? ` no ${culto.local}` : ''}?`);
+      const data = new Date(culto.data).toLocaleString(LOCALE, { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const link = linkWhatsapp(convContato, tr('Oi, {0}! Você topa tocar com a gente ({1}) {2}{3}?', convNome.trim().split(' ')[0], convFuncoes.map((x) => tr(x)).join(tr(' e ')), data, culto.local ? tr(' no {0}', culto.local) : ''));
       setChamar(link && !rascunho ? { nome: convNome.trim(), link } : null);
       setConvNome(''); setConvContato(''); setConvFuncoes([]); setDeFora(false);
       return atualizar();
@@ -239,47 +240,47 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
   const faltam = ministerio?.vagas ? faltamNasVagas(ministerio.vagas, culto.escala) : [];
 
   return (
-    <Cartao titulo="Escala">
+    <Cartao titulo={tr('Escala')}>
       <PublicarRascunho cultos={[culto]} igrejaId={igrejaId} token={token} aoPublicar={() => { setModo(null); return atualizar(); }} />
-      {culto.escala.length === 0 && <Texto suave>Ninguém escalado ainda.</Texto>}
+      {culto.escala.length === 0 && <Texto suave>{tr('Ninguém escalado ainda.')}</Texto>}
       {mostrarChegada && (
         <View style={estilos.chegada} accessibilityLiveRegion="polite">
-          <Texto forte>{`👋 Chegaram ${chegada.chegaram.length} de ${chegada.total}`}</Texto>
-          {chegada.faltam.length > 0 && <Texto suave>{`Ainda não marcaram: ${chegada.faltam.join(', ')}`}</Texto>}
+          <Texto forte>{tr('👋 Chegaram {0} de {1}', chegada.chegaram.length, chegada.total)}</Texto>
+          {chegada.faltam.length > 0 && <Texto suave>{tr('Ainda não marcaram: {0}', chegada.faltam.join(', '))}</Texto>}
           {chegada.paraVeio.length > 0 && (
-            <Botao secundario titulo={`Marcar "Veio" para quem chegou (${chegada.paraVeio.length})`} onPress={() => veioDeUmaVez.mutate()} carregando={veioDeUmaVez.isPending} />
+            <Botao secundario titulo={tr('Marcar "Veio" para quem chegou ({0})', chegada.paraVeio.length)} onPress={() => veioDeUmaVez.mutate()} carregando={veioDeUmaVez.isPending} />
           )}
         </View>
       )}
-      {futuro && faltam.length > 0 && <Etiqueta tom="ambar">{`Falta: ${fraseDasVagas(faltam)}`}</Etiqueta>}
+      {futuro && faltam.length > 0 && <Etiqueta tom="ambar">{tr('Falta: {0}', fraseDasVagas(faltam))}</Etiqueta>}
       {futuro && faltam.length > 0 && !culto.escalaEmRascunho && <ChamarParaVagas cultoId={culto.id} igrejaId={igrejaId} token={token} falta={fraseDasVagas(faltam)} />}
-      {futuro && ministerio?.vagas && faltam.length === 0 && culto.escala.length > 0 && <Etiqueta tom="marca">Vagas completas ✓</Etiqueta>}
+      {futuro && ministerio?.vagas && faltam.length === 0 && culto.escala.length > 0 && <Etiqueta tom="marca">{tr('Vagas completas ✓')}</Etiqueta>}
       {culto.escala.map((e) => (
         <View key={e.id} style={estilos.linha}>
           <Avatar nome={e.nome} pixel={e.avatar} tamanho={40} />
           <View style={{ flex: 1, gap: 2 }}>
             <View style={estilos.linhaNome}>
               <Texto forte>{e.nome}</Texto>
-              {e.convidado && <Etiqueta tom="ambar">De fora</Etiqueta>}
-              {e.rascunho && <Etiqueta>Rascunho</Etiqueta>}
-              {e.aprendiz && <Etiqueta tom="marca">Aprendiz</Etiqueta>}
-              {e.fixo && <Etiqueta tom="marca">Lugar fixo</Etiqueta>}
+              {e.convidado && <Etiqueta tom="ambar">{tr('De fora')}</Etiqueta>}
+              {e.rascunho && <Etiqueta>{tr('Rascunho')}</Etiqueta>}
+              {e.aprendiz && <Etiqueta tom="marca">{tr('Aprendiz')}</Etiqueta>}
+              {e.fixo && <Etiqueta tom="marca">{tr('Lugar fixo')}</Etiqueta>}
             </View>
             <View style={estilos.linhaFuncao}>
               <IconeInstrumento funcao={e.funcao} cor={cores.primariaTexto} tamanho={16} />
-              <Text style={estilos.textoLinhaFuncao}>{`${e.funcao}${e.tom ? ` · tom ${e.tom}` : ''}`}</Text>
+              <Text style={estilos.textoLinhaFuncao}>{`${e.funcao}${e.tom ? tr(' · tom {0}', e.tom) : ''}`}</Text>
             </View>
-            {e.indisponivel && <Text style={estilos.aviso}>Marcou que está indisponível nesta data</Text>}
-            {e.passouDoLimite && <Text style={estilos.aviso}>Passa do tanto de vezes por mês que topa tocar</Text>}
+            {e.indisponivel && <Text style={estilos.aviso}>{tr('Marcou que está indisponível nesta data')}</Text>}
+            {e.passouDoLimite && <Text style={estilos.aviso}>{tr('Passa do tanto de vezes por mês que topa tocar')}</Text>}
             {e.choque && <Text style={estilos.aviso}>{e.choque}</Text>}
             {e.semJunto && <Text style={estilos.aviso}>{`👥 ${e.semJunto}`}</Text>}
-            {e.troca && <Text style={estilos.aviso}>{`🔁 Pediu troca${e.troca.recado ? `: “${e.troca.recado}”` : ''}. Esperando alguém assumir`}</Text>}
+            {e.troca && <Text style={estilos.aviso}>{tr('🔁 Pediu troca{0}. Esperando alguém assumir', e.troca.recado ? `: “${e.troca.recado}”` : '')}</Text>}
             {!e.convidado && !e.rascunho && <Text style={[estilos.status, e.confirmacao === 'recusado' && { color: cores.alerta },
               e.confirmacao === 'confirmado' && { color: cores.certo }]}>{STATUS[e.confirmacao]}</Text>}
-            {e.chegouEm && <Text style={[estilos.status, { color: cores.certo }]}>{`👋 Chegou às ${horaCurta(e.chegouEm)}`}</Text>}
+            {e.chegouEm && <Text style={[estilos.status, { color: cores.certo }]}>{tr('👋 Chegou às {0}', horaCurta(e.chegouEm))}</Text>}
             {chamadaAberta && !e.rascunho && e.confirmacao !== 'recusado' && (
-              <View style={estilos.chamada} accessibilityLabel={`Chamada de ${e.nome}`}>
-                {([[true, 'Veio'], [false, 'Faltou']] as const).map(([valor, rotulo]) => {
+              <View style={estilos.chamada} accessibilityLabel={tr('Chamada de {0}', e.nome)}>
+                {([[true, tr('Veio')], [false, tr('Faltou')]] as const).map(([valor, rotulo]) => {
                   const ativo = e.presente === valor;
                   return (
                     <Pressable key={rotulo} accessibilityRole="button" {...pressionado(ativo)}
@@ -296,60 +297,60 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
             )}
           </View>
           {e.convidado && e.contato && linkWhatsapp(e.contato, 'Oi!') && (
-            <Pressable accessibilityRole="link" accessibilityLabel={`Chamar ${e.nome} no WhatsApp`} style={estilos.whats}
-              onPress={() => void Linking.openURL(linkWhatsapp(e.contato!, `Oi, ${e.nome.split(' ')[0]}! Tudo certo para ${e.funcao.toLowerCase()} no culto?`)!)}>
-              <Text style={estilos.textoWhats}>WhatsApp</Text>
+            <Pressable accessibilityRole="link" accessibilityLabel={tr('Chamar {0} no WhatsApp', e.nome)} style={estilos.whats}
+              onPress={() => void Linking.openURL(linkWhatsapp(e.contato!, tr('Oi, {0}! Tudo certo para {1} no culto?', e.nome.split(' ')[0], tr(e.funcao).toLowerCase()))!)}>
+              <Text style={estilos.textoWhats}>{tr('WhatsApp')}</Text>
             </Pressable>
           )}
-          <Pressable accessibilityLabel={`Tirar ${e.nome} (${e.funcao}) da escala`} onPress={() => tirar.mutate(e.id)} style={estilos.remover}>
-            <Text style={estilos.textoRemover}>Tirar</Text>
+          <Pressable accessibilityLabel={tr('Tirar {0} ({1}) da escala', e.nome, e.funcao)} onPress={() => tirar.mutate(e.id)} style={estilos.remover}>
+            <Text style={estilos.textoRemover}>{tr('Tirar')}</Text>
           </Pressable>
         </View>
       ))}
 
       {futuro && (semResposta > 0 || cobrar.data) && (
         cobrar.data ? (
-          <Texto>{(cobrar.data.avisados === 0 ? (cobrar.data.noCelular ? '' : 'Ninguém para cobrar por e-mail.')
-            : `✓ ${cobrar.data.avisados === 1 ? '1 pessoa recebeu' : `${cobrar.data.avisados} pessoas receberam`} um e-mail para responder.`)
-            + (cobrar.data.noCelular ? `${cobrar.data.avisados ? ' ' : '✓ '}Aviso no celular para ${cobrar.data.noCelular === 1 ? '1 pessoa' : `${cobrar.data.noCelular} pessoas`} (quem ligou as notificações).` : '')
-            + (cobrar.data.semEmail.length ? ` Sem e-mail: ${cobrar.data.semEmail.join(', ')}. Vale chamar no WhatsApp.` : '')}</Texto>
+          <Texto>{(cobrar.data.avisados === 0 ? (cobrar.data.noCelular ? '' : tr('Ninguém para cobrar por e-mail.'))
+            : tr('✓ {0} um e-mail para responder.', cobrar.data.avisados === 1 ? tr('1 pessoa recebeu') : tr('{0} pessoas receberam', cobrar.data.avisados)))
+            + (cobrar.data.noCelular ? tr('{0}Aviso no celular para {1} (quem ligou as notificações).', cobrar.data.avisados ? ' ' : '✓ ', cobrar.data.noCelular === 1 ? tr('1 pessoa') : tr('{0} pessoas', cobrar.data.noCelular)) : '')
+            + (cobrar.data.semEmail.length ? tr(' Sem e-mail: {0}. Vale chamar no WhatsApp.', cobrar.data.semEmail.join(', ')) : '')}</Texto>
         ) : (
           <View style={{ gap: espaco.p }}>
-            <Botao secundario titulo={`Cobrar quem não respondeu (${semResposta})`} onPress={() => cobrar.mutate()} carregando={cobrar.isPending} />
+            <Botao secundario titulo={tr('Cobrar quem não respondeu ({0})', semResposta)} onPress={() => cobrar.mutate()} carregando={cobrar.isPending} />
             {cobrar.isError && <Texto>{cobrar.error.message}</Texto>}
-            <Texto suave>Quem não responder recebe sozinho um lembrete por e-mail de 1 a 3 dias antes.</Texto>
+            <Texto suave>{tr('Quem não responder recebe sozinho um lembrete por e-mail de 1 a 3 dias antes.')}</Texto>
           </View>
         )
       )}
 
       {chamar && (
         <View style={estilos.chamar}>
-          <Texto forte>{`${chamar.nome} entrou na escala. Quer mandar o convite agora?`}</Texto>
-          <Botao titulo="Chamar no WhatsApp" onPress={() => { void Linking.openURL(chamar.link); setChamar(null); }} />
+          <Texto forte>{tr('{0} entrou na escala. Quer mandar o convite agora?', chamar.nome)}</Texto>
+          <Botao titulo={tr('Chamar no WhatsApp')} onPress={() => { void Linking.openURL(chamar.link); setChamar(null); }} />
         </View>
       )}
 
       {futuro && (
         <View style={{ gap: espaco.p }}>
-          <Text style={estilos.subtitulo}>Quem eu escalar agora</Text>
+          <Text style={estilos.subtitulo}>{tr('Quem eu escalar agora')}</Text>
           <ModoDaEscala rascunho={rascunho} aoMudar={setModo} />
-          <Texto suave>{rascunho ? 'Fica só com a liderança até você publicar.' : 'Recebe o aviso para confirmar em alguns minutos.'}</Texto>
+          <Texto suave>{rascunho ? tr('Fica só com a liderança até você publicar.') : tr('Recebe o aviso para confirmar em alguns minutos.')}</Texto>
         </View>
       )}
       <EquipesNoCulto culto={culto} igrejaId={igrejaId} token={token} rascunho={rascunho} aoMudar={atualizar} />
 
       {!sugestao ? (
-        <Botao secundario titulo="Sugerir a escala (rodízio)" onPress={() => sugerir.mutate()} carregando={sugerir.isPending} />
+        <Botao secundario titulo={tr('Sugerir a escala (rodízio)')} onPress={() => sugerir.mutate()} carregando={sugerir.isPending} />
       ) : (
         <View style={estilos.escolha}>
-          <Texto forte>Sugestão por rodízio</Texto>
-          <Texto suave>Quem tocou menos nos últimos 60 dias, sem quem marcou que não pode. Toque para tirar alguém.</Texto>
-          {sugestao.sugestoes.length === 0 && <Texto>Não sobrou ninguém para sugerir.</Texto>}
+          <Texto forte>{tr('Sugestão por rodízio')}</Texto>
+          <Texto suave>{tr('Quem tocou menos nos últimos 60 dias, sem quem marcou que não pode. Toque para tirar alguém.')}</Texto>
+          {sugestao.sugestoes.length === 0 && <Texto>{tr('Não sobrou ninguém para sugerir.')}</Texto>}
           {sugestao.sugestoes.map((s, k) => {
             const ativa = !fora.has(k);
             return (
               <Pressable key={`${s.funcao}-${s.membroId}`} accessibilityRole="checkbox" aria-checked={ativa}
-                accessibilityLabel={`${s.nome} em ${s.funcao}`}
+                accessibilityLabel={tr('{0} em {1}', s.nome, s.funcao)}
                 onPress={() => setFora((f) => { const n = new Set(f); if (ativa) n.add(k); else n.delete(k); return n; })}
                 style={[estilos.linha, !ativa && { opacity: 0.4 }]}>
                 <Avatar nome={s.nome} pixel={s.avatar} tamanho={36} />
@@ -365,14 +366,14 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
             );
           })}
           {sugestao.semGente.length > 0 && (
-            <Text style={estilos.aviso}>{`Ninguém livre para: ${sugestao.semGente.join(', ')}. Dá para chamar alguém de fora.`}</Text>
+            <Text style={estilos.aviso}>{tr('Ninguém livre para: {0}. Dá para chamar alguém de fora.', sugestao.semGente.join(', '))}</Text>
           )}
           {(sugestao.deFora?.length ?? 0) > 0 && (
             <View style={{ gap: espaco.p }}>
-              <Texto forte>Da igreja, fora deste ministério</Texto>
-              <Texto suave>Tocam o instrumento e estão livres no dia. Toque para escalar.</Texto>
+              <Texto forte>{tr('Da igreja, fora deste ministério')}</Texto>
+              <Texto suave>{tr('Tocam o instrumento e estão livres no dia. Toque para escalar.')}</Texto>
               {sugestao.deFora!.map((d) => (
-                <Pressable key={`${d.funcao}-${d.membroId}`} accessibilityRole="button" accessibilityLabel={`Escalar ${d.nome} em ${d.funcao}`}
+                <Pressable key={`${d.funcao}-${d.membroId}`} accessibilityRole="button" accessibilityLabel={tr('Escalar {0} em {1}', d.nome, d.funcao)}
                   disabled={chamarDeFora.isPending} onPress={() => chamarDeFora.mutate({ membroId: d.membroId, funcao: d.funcao })} style={estilos.linha}>
                   <Avatar nome={d.nome} pixel={d.avatar} tamanho={36} />
                   <View style={{ flex: 1 }}>
@@ -389,14 +390,14 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
             </View>
           )}
           {aceitar.isError && <Texto>{aceitar.error.message}</Texto>}
-          <Botao titulo={`Escalar ${sugestao.sugestoes.length - fora.size} ${sugestao.sugestoes.length - fora.size === 1 ? 'pessoa' : 'pessoas'}`}
+          <Botao titulo={tr('Escalar {0} {1}', sugestao.sugestoes.length - fora.size, sugestao.sugestoes.length - fora.size === 1 ? tr('pessoa') : tr('pessoas'))}
             onPress={() => aceitar.mutate()} carregando={aceitar.isPending} desabilitado={sugestao.sugestoes.length - fora.size === 0} />
-          <Botao secundario titulo="Fechar a sugestão" onPress={() => setSugestao(null)} />
+          <Botao secundario titulo={tr('Fechar a sugestão')} onPress={() => setSugestao(null)} />
         </View>
       )}
       {sugerir.isError && <Texto>{sugerir.error.message}</Texto>}
 
-      <Text style={estilos.subtitulo}>Quem vai tocar?</Text>
+      <Text style={estilos.subtitulo}>{tr('Quem vai tocar?')}</Text>
       {grupos.map((g) => (
         <View key={g.titulo} style={{ gap: espaco.p }}>
           <Text style={estilos.grupo}>{g.titulo}</Text>
@@ -410,31 +411,31 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
       ))}
       {membroId && (
         <View style={estilos.escolha}>
-          <Texto forte>Em quê? Pode marcar mais de um.</Texto>
+          <Texto forte>{tr('Em quê? Pode marcar mais de um.')}</Texto>
           <Funcoes escolhidas={funcoes} aoMudar={setFuncoes} />
-          <SeletorTom valor={tom} aoMudar={setTom} rotulo="Tom (opcional)" />
-          <Marcar rotulo="Como aprendiz (toca junto para aprender, não ocupa a vaga)" ligado={aprendiz} aoTrocar={() => setAprendiz((v) => !v)} />
+          <SeletorTom valor={tom} aoMudar={setTom} rotulo={tr('Tom (opcional)')} />
+          <Marcar rotulo={tr('Como aprendiz (toca junto para aprender, não ocupa a vaga)')} ligado={aprendiz} aoTrocar={() => setAprendiz((v) => !v)} />
           {escalar.isError && <Texto>{escalar.error.message}</Texto>}
-          <Botao titulo={funcoes.length > 1 ? `Escalar em ${funcoes.length} funções` : 'Escalar'} onPress={() => escalar.mutate()}
+          <Botao titulo={funcoes.length > 1 ? tr('Escalar em {0} funções', funcoes.length) : tr('Escalar')} onPress={() => escalar.mutate()}
             carregando={escalar.isPending} desabilitado={funcoes.length === 0} />
         </View>
       )}
 
       {!deFora ? (
         <>
-          <Botao secundario titulo="Chamar alguém de fora" onPress={() => setDeFora(true)} />
+          <Botao secundario titulo={tr('Chamar alguém de fora')} onPress={() => setDeFora(true)} />
           {futuro && lider && (
-            <Botao secundario titulo="Procurar na rede de músicos"
+            <Botao secundario titulo={tr('Procurar na rede de músicos')}
               onPress={() => router.push({ pathname: '/rede', params: { cultoId: culto.id, igrejaId, instrumento: INSTRUMENTO_DA_FUNCAO[faltam[0]?.funcao ?? ''] ?? '' } })} />
           )}
         </>
       ) : (
         <View style={estilos.escolha}>
-          <Texto forte>Alguém de fora da igreja</Texto>
-          <Texto suave>Fica só nesta escala. O contato aparece só para a liderança.</Texto>
+          <Texto forte>{tr('Alguém de fora da igreja')}</Texto>
+          <Texto suave>{tr('Fica só nesta escala. O contato aparece só para a liderança.')}</Texto>
           {anteriores.length > 0 && (
             <>
-              <Texto suave>Já tocaram com a gente:</Texto>
+              <Texto suave>{tr('Já tocaram com a gente:')}</Texto>
               <View style={estilos.chips}>
                 {anteriores.map((c) => (
                   <Pressable key={c.nome} accessibilityRole="button" style={estilos.chip}
@@ -445,13 +446,13 @@ export function EscalaDoCulto({ culto, igrejaId, token }: { culto: Culto; igreja
               </View>
             </>
           )}
-          <Campo value={convNome} onChangeText={setConvNome} placeholder="Nome" autoComplete="name" />
-          <Campo value={convContato} onChangeText={setConvContato} placeholder="WhatsApp com DDD (opcional)" keyboardType="phone-pad" autoComplete="tel" />
+          <Campo value={convNome} onChangeText={setConvNome} placeholder={tr('Nome')} autoComplete="name" />
+          <Campo value={convContato} onChangeText={setConvContato} placeholder={tr('WhatsApp com DDD (opcional)')} keyboardType="phone-pad" autoComplete="tel" />
           <Funcoes escolhidas={convFuncoes} aoMudar={setConvFuncoes} />
           {convidar.isError && <Texto>{convidar.error.message}</Texto>}
-          <Botao titulo="Pôr na escala" onPress={() => convidar.mutate()} carregando={convidar.isPending}
+          <Botao titulo={tr('Pôr na escala')} onPress={() => convidar.mutate()} carregando={convidar.isPending}
             desabilitado={convNome.trim().length < 2 || convFuncoes.length === 0} />
-          <Botao secundario titulo="Cancelar" onPress={() => setDeFora(false)} />
+          <Botao secundario titulo={tr('Cancelar')} onPress={() => setDeFora(false)} />
         </View>
       )}
     </Cartao>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Botao } from '@/lib/campos';
@@ -58,7 +59,7 @@ export function Metronomo({ bpm, compasso, tocando, aoAlternar, mudo = false, pa
 
   return (
     <View style={{ gap: espaco.p }}>
-      <Botao secundario titulo={tocando ? 'Parar o metrônomo' : `Metrônomo ${mudo ? 'sem som ' : ''}em ${bpm} BPM`} onPress={aoAlternar} />
+      <Botao secundario titulo={tocando ? tr('Parar o metrônomo') : tr('Metrônomo {0}em {1} BPM', mudo ? tr('sem som ') : '', bpm)} onPress={aoAlternar} />
       {tocando && <LuzesDoPulso pulsos={pulsos} aceso={pulso} />}
     </View>
   );
@@ -67,7 +68,7 @@ export function Metronomo({ bpm, compasso, tocando, aoAlternar, mudo = false, pa
 /** Uma luz por pulso do compasso. `aceso` conta a partir de zero; -1 é nenhuma. */
 export function LuzesDoPulso({ pulsos, aceso }: { pulsos: number; aceso: number }) {
   return (
-    <View style={estilos.fila} accessibilityLabel={`Compasso de ${pulsos} pulsos`}>
+    <View style={estilos.fila} accessibilityLabel={tr('Compasso de {0} pulsos', pulsos)}>
       {Array.from({ length: pulsos }, (_, i) => (
         <View key={i} style={[estilos.pulso, i === aceso && estilos.aceso]}>
           <Text style={[estilos.numero, i === aceso && { color: cores.sobrePrimaria }]}>{i + 1}</Text>

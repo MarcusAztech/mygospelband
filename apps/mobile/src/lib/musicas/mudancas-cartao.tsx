@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { ItemRepertorio } from '@mgb/contratos';
 import { useEffect } from 'react';
 import { Botao } from '@/lib/campos';
@@ -16,9 +17,9 @@ export function MudouDesdeAUltimaVez({ cultoId, itens, atualizando }: { cultoId:
   const frases = antes ? oQueMudou(antes, itens) : [];
   if (frases.length === 0) return null;
   return (
-    <Cartao titulo="Mudou desde a última vez que você viu">
+    <Cartao titulo={tr('Mudou desde a última vez que você viu')}>
       {frases.map((f, i) => <Texto key={i}>{f}</Texto>)}
-      <Botao secundario titulo="Já vi" onPress={() => guardar(retratar(itens))} />
+      <Botao secundario titulo={tr('Já vi')} onPress={() => guardar(retratar(itens))} />
     </Cartao>
   );
 }

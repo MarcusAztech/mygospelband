@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Linking, Platform, Share } from 'react-native';
@@ -19,18 +20,18 @@ export function SemIgreja({ token }: { token: string }) {
 
   return (
     <>
-      <Cartao titulo="Tenho um convite">
-        <Texto suave>O líder do ministério manda o código no grupo.</Texto>
-        <Campo value={codigo} onChangeText={(t) => setCodigo(t.toUpperCase())} placeholder="Código do convite"
+      <Cartao titulo={tr('Tenho um convite')}>
+        <Texto suave>{tr('O líder do ministério manda o código no grupo.')}</Texto>
+        <Campo value={codigo} onChangeText={(t) => setCodigo(t.toUpperCase())} placeholder={tr('Código do convite')}
           autoCapitalize="characters" autoCorrect={false} />
         {aceitar.isError && <Texto>{aceitar.error.message}</Texto>}
-        <Botao titulo="Entrar na igreja" onPress={() => aceitar.mutate()} carregando={aceitar.isPending}
+        <Botao titulo={tr('Entrar na igreja')} onPress={() => aceitar.mutate()} carregando={aceitar.isPending}
           desabilitado={codigo.trim().length < 4} />
       </Cartao>
-      <Cartao titulo="Sou líder e quero cadastrar minha igreja">
-        <Campo value={nome} onChangeText={setNome} placeholder="Nome da igreja" />
+      <Cartao titulo={tr('Sou líder e quero cadastrar minha igreja')}>
+        <Campo value={nome} onChangeText={setNome} placeholder={tr('Nome da igreja')} />
         {criar.isError && <Texto>{criar.error.message}</Texto>}
-        <Botao secundario titulo="Criar igreja" onPress={() => criar.mutate()} carregando={criar.isPending}
+        <Botao secundario titulo={tr('Criar igreja')} onPress={() => criar.mutate()} carregando={criar.isPending}
           desabilitado={nome.trim().length < 3} />
       </Cartao>
     </>
@@ -57,24 +58,24 @@ export function Convidar({ token, igrejaId, igrejaNome }: { token: string; igrej
   };
 
   return (
-    <Cartao titulo="Convidar músicos">
-      <Texto suave>O convite vale por 7 dias e serve para todo o grupo. Quem tocar no link entra direto na igreja.</Texto>
+    <Cartao titulo={tr('Convidar músicos')}>
+      <Texto suave>{tr('O convite vale por 7 dias e serve para todo o grupo. Quem tocar no link entra direto na igreja.')}</Texto>
       {convite.isError && <Texto>{convite.error.message}</Texto>}
       {!convite.data ? (
-        <Botao titulo="Gerar convite" onPress={() => convite.mutate()} carregando={convite.isPending} />
+        <Botao titulo={tr('Gerar convite')} onPress={() => convite.mutate()} carregando={convite.isPending} />
       ) : (
         <>
-          <Texto>{`Código: ${convite.data.codigo}`}</Texto>
+          <Texto>{tr('Código: {0}', convite.data.codigo)}</Texto>
           <Texto suave>{link}</Texto>
-          <Botao titulo="Mandar no grupo do WhatsApp"
+          <Botao titulo={tr('Mandar no grupo do WhatsApp')}
             onPress={() => void Linking.openURL(`https://wa.me/?text=${encodeURIComponent(mensagem!)}`)} />
-          <Botao secundario titulo={copiado ? 'Link copiado ✓' : Platform.OS === 'web' ? 'Copiar o link' : 'Compartilhar'}
+          <Botao secundario titulo={copiado ? tr('Link copiado ✓') : Platform.OS === 'web' ? tr('Copiar o link') : tr('Compartilhar')}
             onPress={() => void copiar()} />
-          <Botao secundario titulo={verQr ? 'Esconder o QR code' : 'Mostrar QR code para a câmera'} onPress={() => setVerQr((v) => !v)} />
+          <Botao secundario titulo={verQr ? tr('Esconder o QR code') : tr('Mostrar QR code para a câmera')} onPress={() => setVerQr((v) => !v)} />
           {verQr && link && (
             <>
-              <CodigoQr texto={link} rotulo={`QR code do convite para a ${igrejaNome}`} />
-              <Texto suave>Mostre na tela do celular ou no telão do ensaio. Quem apontar a câmera abre o convite.</Texto>
+              <CodigoQr texto={link} rotulo={tr('QR code do convite para a {0}', igrejaNome)} />
+              <Texto suave>{tr('Mostre na tela do celular ou no telão do ensaio. Quem apontar a câmera abre o convite.')}</Texto>
             </>
           )}
         </>
@@ -92,7 +93,7 @@ export function SairDaIgreja({ token, usuarioId, igrejas }: {
   const sair = useMutation({
     mutationFn: async (igrejaId: string) => {
       const eu = (await api.membros(token, igrejaId)).itens.find((m) => m.usuarioId === usuarioId);
-      if (!eu) throw new Error('Você já não está nessa igreja.');
+      if (!eu) throw new Error(tr('Você já não está nessa igreja.'));
       await api.removerMembro(token, igrejaId, eu.id);
     },
     onSuccess: async () => { setQual(null); await cliente.invalidateQueries({ queryKey: ['eu'] }); },
@@ -102,18 +103,18 @@ export function SairDaIgreja({ token, usuarioId, igrejas }: {
     return (
       <>
         {igrejas.map((i) => (
-          <Botao key={i.id} secundario titulo={igrejas.length > 1 ? `Sair da ${i.nome}` : 'Sair da igreja'}
+          <Botao key={i.id} secundario titulo={igrejas.length > 1 ? tr('Sair da {0}', i.nome) : tr('Sair da igreja')}
             onPress={() => { sair.reset(); setQual(i.id); }} />
         ))}
       </>
     );
   }
   return (
-    <Cartao titulo={`Sair da ${escolhida.nome}?`}>
-      <Texto>Você sai das escalas de lá e deixa de ver o ministério. Para voltar, precisa de um convite novo.</Texto>
+    <Cartao titulo={tr('Sair da {0}?', escolhida.nome)}>
+      <Texto>{tr('Você sai das escalas de lá e deixa de ver o ministério. Para voltar, precisa de um convite novo.')}</Texto>
       {sair.isError && <Texto>{sair.error.message}</Texto>}
-      <Botao variante="ambar" titulo="Sim, sair" onPress={() => sair.mutate(escolhida.id)} carregando={sair.isPending} />
-      <Botao secundario titulo="Não" onPress={() => setQual(null)} />
+      <Botao variante="ambar" titulo={tr('Sim, sair')} onPress={() => sair.mutate(escolhida.id)} carregando={sair.isPending} />
+      <Botao secundario titulo={tr('Não')} onPress={() => setQual(null)} />
     </Cartao>
   );
 }

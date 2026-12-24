@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BaixarMeusDados } from '@/lib/meus-dados';
 import { useRouter } from 'expo-router';
@@ -42,14 +43,14 @@ export default function Perfil() {
 
   if (!token || !eu.data) {
     return (
-      <Tela titulo="Perfil">
-        <TicoDiz>Sem senha pra esquecer: você recebe um código de 6 números no e-mail e pronto.</TicoDiz>
+      <Tela titulo={tr('Perfil')}>
+        <TicoDiz>{tr('Sem senha pra esquecer: você recebe um código de 6 números no e-mail e pronto.')}</TicoDiz>
         <Cartao>
-          <Texto>Entre para ver seus instrumentos, seu nível e as escalas da sua igreja.</Texto>
-          <Botao titulo="Entrar com e-mail" onPress={() => router.push('/entrar')} />
+          <Texto>{tr('Entre para ver seus instrumentos, seu nível e as escalas da sua igreja.')}</Texto>
+          <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
         </Cartao>
-        <Botao secundario titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
-        <Botao secundario titulo="Direitos autorais" onPress={() => router.push('/direitos')} />
+        <Botao secundario titulo={tr('Aparência e idioma')} onPress={() => router.push('/aparencia')} />
+        <Botao secundario titulo={tr('Direitos autorais')} onPress={() => router.push('/direitos')} />
         <PrivacidadeETermos />
       </Tela>
     );
@@ -59,7 +60,7 @@ export default function Perfil() {
   return (
     <Tela>
       <View style={estilos.topo}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Meu avatar" onPress={() => router.push('/meu-avatar')}>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('Meu avatar')} onPress={() => router.push('/meu-avatar')}>
           <Avatar nome={usuario.nome} pixel={usuario.avatar} tamanho={64} />
         </Pressable>
         <View style={{ flex: 1 }}>
@@ -68,7 +69,7 @@ export default function Perfil() {
         </View>
       </View>
       {igrejas.length === 0 ? <SemIgreja token={token} /> : (
-        <Cartao titulo="Igrejas">
+        <Cartao titulo={tr('Igrejas')}>
           {igrejas.map((i) => (
             <View key={i.id} style={estilos.linha}>
               <View style={{ flex: 1 }}><Texto forte>{i.nome}</Texto></View>
@@ -81,44 +82,44 @@ export default function Perfil() {
         <Convidar key={i.id} token={token} igrejaId={i.id} igrejaNome={i.nome} />
       ))}
       <PorNaTela />
-      <Cartao titulo="Você">
-        <LinhaMenu titulo="Meu nome e o que eu toco" onPress={() => router.push('/editar-perfil')} />
-        <LinhaMenu titulo="Meu avatar em pixel art" onPress={() => router.push('/meu-avatar')} />
-        <LinhaMenu titulo="Minha voz: extensão e tom" onPress={() => router.push('/minha-voz')} />
-        <LinhaMenu titulo="Minha prática: meta e conquistas" onPress={() => router.push('/minha-pratica')} />
-        {igrejas.length > 0 && <LinhaMenu titulo="Meu histórico: quanto já toquei" onPress={() => router.push('/meu-historico')} />}
+      <Cartao titulo={tr('Você')}>
+        <LinhaMenu titulo={tr('Meu nome e o que eu toco')} onPress={() => router.push('/editar-perfil')} />
+        <LinhaMenu titulo={tr('Meu avatar em pixel art')} onPress={() => router.push('/meu-avatar')} />
+        <LinhaMenu titulo={tr('Minha voz: extensão e tom')} onPress={() => router.push('/minha-voz')} />
+        <LinhaMenu titulo={tr('Minha prática: meta e conquistas')} onPress={() => router.push('/minha-pratica')} />
+        {igrejas.length > 0 && <LinhaMenu titulo={tr('Meu histórico: quanto já toquei')} onPress={() => router.push('/meu-historico')} />}
       </Cartao>
-      <Cartao titulo="Tocar">
-        <LinhaMenu titulo="Dias em que não posso tocar" onPress={() => router.push('/indisponibilidade')} />
-        <LinhaMenu titulo="Minhas escalas no calendário" onPress={() => router.push('/agenda')} />
-        <LinhaMenu titulo="Rede de músicos: tocar em outras igrejas" onPress={() => router.push('/rede')} />
+      <Cartao titulo={tr('Tocar')}>
+        <LinhaMenu titulo={tr('Dias em que não posso tocar')} onPress={() => router.push('/indisponibilidade')} />
+        <LinhaMenu titulo={tr('Minhas escalas no calendário')} onPress={() => router.push('/agenda')} />
+        <LinhaMenu titulo={tr('Rede de músicos: tocar em outras igrejas')} onPress={() => router.push('/rede')} />
       </Cartao>
-      <Cartao titulo="Ajustes">
+      <Cartao titulo={tr('Ajustes')}>
         <View style={estilos.linha}>
           <View style={{ flex: 1 }}>
-            <Texto forte>Avisos por e-mail</Texto>
-            <Texto suave>Quando eu entrar numa escala e na véspera do culto, com link para confirmar.</Texto>
+            <Texto forte>{tr('Avisos por e-mail')}</Texto>
+            <Texto suave>{tr('Quando eu entrar numa escala e na véspera do culto, com link para confirmar.')}</Texto>
           </View>
-          <Switch accessibilityLabel="Receber os avisos da escala por e-mail"
+          <Switch accessibilityLabel={tr('Receber os avisos da escala por e-mail')}
             value={avisos.isPending ? avisos.variables : usuario.avisosEmail}
             onValueChange={(v) => avisos.mutate(v)}
             trackColor={{ true: cores.primaria, false: cores.campoBorda }} thumbColor="#FFFFFF" />
         </View>
         {avisos.isError && <Texto>{avisos.error.message}</Texto>}
-        {Platform.OS === 'web' && <LinhaMenu titulo="Notificações no celular" onPress={() => router.push('/notificacoes')} />}
-        <LinhaMenu titulo="Aparência: tema e cores" onPress={() => router.push('/aparencia')} />
-        {plano.data?.ligada && <LinhaMenu titulo="Meu plano" onPress={() => router.push('/meu-plano')} />}
-        {revisao.data?.revisor && <LinhaMenu titulo="Avisos e pedidos de retirada" onPress={() => router.push('/revisao')} />}
+        {Platform.OS === 'web' && <LinhaMenu titulo={tr('Notificações no celular')} onPress={() => router.push('/notificacoes')} />}
+        <LinhaMenu titulo={tr('Aparência e idioma')} onPress={() => router.push('/aparencia')} />
+        {plano.data?.ligada && <LinhaMenu titulo={tr('Meu plano')} onPress={() => router.push('/meu-plano')} />}
+        {revisao.data?.revisor && <LinhaMenu titulo={tr('Avisos e pedidos de retirada')} onPress={() => router.push('/revisao')} />}
       </Cartao>
-      <Cartao titulo="Privacidade e direitos">
-        <LinhaMenu titulo="Direitos autorais" onPress={() => router.push('/direitos')} />
-        <LinhaMenu titulo="Política de privacidade" onPress={() => abrirPagina('/privacidade')} />
-        <LinhaMenu titulo="Termos de uso" onPress={() => abrirPagina('/termos')} />
+      <Cartao titulo={tr('Privacidade e direitos')}>
+        <LinhaMenu titulo={tr('Direitos autorais')} onPress={() => router.push('/direitos')} />
+        <LinhaMenu titulo={tr('Política de privacidade')} onPress={() => abrirPagina('/privacidade')} />
+        <LinhaMenu titulo={tr('Termos de uso')} onPress={() => abrirPagina('/termos')} />
       </Cartao>
       <BaixarMeusDados token={token} />
       {igrejas.length > 0 && <SairDaIgreja token={token} usuarioId={usuario.id} igrejas={igrejas} />}
-      <Botao secundario titulo="Sair da conta" onPress={() => void sair()} />
-      <Botao secundario titulo="Excluir minha conta" onPress={() => router.push('/excluir-conta')} />
+      <Botao secundario titulo={tr('Sair da conta')} onPress={() => void sair()} />
+      <Botao secundario titulo={tr('Excluir minha conta')} onPress={() => router.push('/excluir-conta')} />
     </Tela>
   );
 }

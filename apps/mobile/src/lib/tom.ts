@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 /** Contas de tom, sem React, para poder testar. */
 
 export const NOTAS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'] as const;
@@ -32,10 +33,10 @@ export function tomComCapo(tom: string | null, casa: number): string | null {
 export function mudancaDeTom(gravacao: string | null, culto: string | null): string | null {
   const n = semitons(gravacao, culto);
   if (!n) return null;
-  const quanto = Math.abs(n) === 1 ? '1 semitom' : `${Math.abs(n)} semitons`;
+  const quanto = Math.abs(n) === 1 ? tr('1 semitom') : tr('{0} semitons', Math.abs(n));
   const casa = (n + 12) % 12;
-  const capo = casa <= 7 ? ` No violão, capotraste na casa ${casa} com os acordes de ${gravacao}.` : '';
-  return `A gravação está em ${gravacao}: ${quanto} ${n > 0 ? 'acima' : 'abaixo'} para chegar em ${culto}.${capo}`;
+  const capo = casa <= 7 ? tr(' No violão, capotraste na casa {0} com os acordes de {1}.', casa, gravacao) : '';
+  return tr('A gravação está em {0}: {1} {2} para chegar em {3}.{4}', gravacao, quanto, n > 0 ? tr('acima') : tr('abaixo'), culto, capo);
 }
 
 /** Quantos semitons separam os dois tons, de 0 a 11. Tom menor conta como o maior relativo: Em e G têm as mesmas notas. */
@@ -57,10 +58,10 @@ export function passagem(de: string | null, para: string | null): string | null 
   const b = lerTom(para ?? '');
   const d = distancia(de, para);
   if (!a || !b || d === null) return null;
-  if (d === 0) return a.menor === b.menor ? 'mesmo tom' : 'tom relativo, as mesmas notas';
-  if (d === 5 || d === 7) return 'tom vizinho, passa fácil';
+  if (d === 0) return a.menor === b.menor ? tr('mesmo tom') : tr('tom relativo, as mesmas notas');
+  if (d === 5 || d === 7) return tr('tom vizinho, passa fácil');
   const n = a.menor === b.menor ? semitons(de, para) : null;
-  if (!n) return 'muda bastante de tom';
-  const quanto = Math.abs(n) === 1 ? 'meio tom' : Math.abs(n) === 2 ? '1 tom' : `${Math.abs(n)} semitons`;
-  return `${n > 0 ? 'sobe' : 'desce'} ${quanto}`;
+  if (!n) return tr('muda bastante de tom');
+  const quanto = Math.abs(n) === 1 ? tr('meio tom') : Math.abs(n) === 2 ? tr('1 tom') : tr('{0} semitons', Math.abs(n));
+  return `${n > 0 ? tr('sobe') : tr('desce')} ${quanto}`;
 }

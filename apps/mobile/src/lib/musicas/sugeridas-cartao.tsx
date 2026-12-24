@@ -1,3 +1,4 @@
+import { tr } from '@/lib/idioma';
 import type { Culto } from '@mgb/contratos';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -19,7 +20,7 @@ export function SugeridasNoHoje({ cultos, igrejaId, token }: { cultos: Culto[]; 
   const agora = new Date();
   const proximo = cultos.filter((c) => c.tipo !== 'ensaio' && new Date(c.data) > agora).sort((a, b) => a.data.localeCompare(b.data))[0];
   return (
-    <Cartao titulo="A banda quer tocar" acao={<Etiqueta>{String(pedidas.length)}</Etiqueta>}>
+    <Cartao titulo={tr('A banda quer tocar')} acao={<Etiqueta>{String(pedidas.length)}</Etiqueta>}>
       {pedidas.slice(0, MOSTRAR).map((m) => {
         const recados = recadosDaSugestao(m.sugestao);
         return (
@@ -34,9 +35,9 @@ export function SugeridasNoHoje({ cultos, igrejaId, token }: { cultos: Culto[]; 
           </Pressable>
         );
       })}
-      {pedidas.length > MOSTRAR && <Texto suave>{`E mais ${pedidas.length - MOSTRAR}. Veja em Músicas, no filtro Sugeridas.`}</Texto>}
+      {pedidas.length > MOSTRAR && <Texto suave>{tr('E mais {0}. Veja em Músicas, no filtro Sugeridas.', pedidas.length - MOSTRAR)}</Texto>}
       {proximo && (
-        <Botao secundario titulo="Montar o próximo repertório"
+        <Botao secundario titulo={tr('Montar o próximo repertório')}
           onPress={() => router.push({ pathname: '/culto/[id]', params: { id: proximo.id, igrejaId, aba: 'musicas' } })} />
       )}
     </Cartao>

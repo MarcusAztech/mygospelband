@@ -1,3 +1,4 @@
+import { LOCALE, tr } from '@/lib/idioma';
 import { fraseDaChegada, linhasDoRepertorio, soPublicado, type Culto } from '@mgb/contratos';
 
 /*
@@ -9,8 +10,8 @@ const MARCA = { confirmado: '✅', pendente: '⏳', recusado: '❌' } as const;
 
 export function dataDoCulto(iso: string, fuso = 'America/Sao_Paulo'): string {
   const d = new Date(iso);
-  const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: fuso, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
-  const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: fuso, hour: '2-digit', minute: '2-digit' }).format(d);
+  const dia = new Intl.DateTimeFormat(LOCALE, { timeZone: fuso, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+  const hora = new Intl.DateTimeFormat(LOCALE, { timeZone: fuso, hour: '2-digit', minute: '2-digit' }).format(d);
   return `${dia.charAt(0).toUpperCase()}${dia.slice(1)}, ${hora}`;
 }
 
@@ -26,17 +27,17 @@ export function mensagemDoCulto(culto: Culto, opcoes: { titulo?: string | null; 
     if (e.confirmacao === 'recusado') continue;
     const chave = e.membroId ?? `convidado:${e.nome}`;
     const p = pessoas.get(chave) ?? { nome: e.nome, funcoes: [], confirmacao: e.confirmacao };
-    p.funcoes.push(e.aprendiz ? `${e.funcao} (aprendiz)` : e.funcao);
+    p.funcoes.push(e.aprendiz ? `${tr(e.funcao)}${tr(' (aprendiz)')}` : tr(e.funcao));
     if (e.confirmacao === 'pendente') p.confirmacao = 'pendente';
     pessoas.set(chave, p);
   }
   if (pessoas.size) {
-    linhas.push('', '*Escala*');
-    for (const p of pessoas.values()) linhas.push(`${MARCA[p.confirmacao]} ${p.nome.split(' ')[0]}: ${p.funcoes.join(' e ')}`);
+    linhas.push('', `*${tr('Escala')}*`);
+    for (const p of pessoas.values()) linhas.push(`${MARCA[p.confirmacao]} ${p.nome.split(' ')[0]}: ${p.funcoes.join(tr(' e '))}`);
   }
 
-  if (culto.repertorio.length) linhas.push('', '*Repertório*', ...linhasDoRepertorio(culto.repertorio));
-  if (opcoes.link) linhas.push('', `Detalhes, cifras e confirmação: ${opcoes.link}`);
+  if (culto.repertorio.length) linhas.push('', `*${tr('Repertório')}*`, ...linhasDoRepertorio(culto.repertorio));
+  if (opcoes.link) linhas.push('', tr('Detalhes, cifras e confirmação: {0}', opcoes.link));
   return linhas.join('\n');
 }
 
