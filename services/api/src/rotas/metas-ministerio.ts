@@ -92,7 +92,7 @@ export const rotasMetasMinisterio: FastifyPluginAsyncZod<{ push?: Push }> = asyn
     if (r === 'proibido') return res.code(403).send(soLideranca);
     if (opcoes.push && r.avisar.length) {
       void opcoes.push.avisar(r.avisar, {
-        titulo: `🎯 Meta cumprida no ${r.ministerio}`, corpo: r.meta.titulo,
+        titulo: `🎯 Meta cumprida no ${r.ministerio}`, corpo: r.meta.titulo, escrito: true,
         url: `/ministerio/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}&aba=recursos`, etiqueta: `meta-${r.meta.id}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push da meta cumprida não saiu'));
     }

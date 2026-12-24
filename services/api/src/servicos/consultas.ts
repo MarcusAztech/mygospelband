@@ -1,5 +1,5 @@
 import type { Eu } from '@mgb/contratos';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import { comContexto, type Banco, type Transacao } from '../db/cliente.js';
 import { igrejas, membros, usuarios } from '../db/esquema/index.js';
 
@@ -7,6 +7,13 @@ import { igrejas, membros, usuarios } from '../db/esquema/index.js';
  * Consultas usadas tanto pela API REST quanto pelo MCP, para os dois nunca divergirem.
  * Toda consulta passa por comContexto, então o RLS vale igual nos dois caminhos.
  */
+
+/** O app diz no `Accept-Language` em que idioma está; guardado para os avisos e e-mails saírem nele. */
+export async function guardarIdioma(banco: Banco, usuarioId: string, acceptLanguage: string | undefined): Promise<void> {
+  const idioma = acceptLanguage?.slice(0, 2).toLowerCase();
+  if (idioma !== 'pt' && idioma !== 'es' && idioma !== 'en') return;
+  await comContexto(banco, { usuarioId }, (tx) => tx.update(usuarios).set({ idioma }).where(and(eq(usuarios.id, usuarioId), ne(usuarios.idioma, idioma))));
+}
 
 export async function buscarEu(banco: Banco, usuarioId: string): Promise<Eu> {
   return comContexto(banco, { usuarioId }, async (tx) => {

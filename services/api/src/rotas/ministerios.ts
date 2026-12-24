@@ -344,6 +344,7 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
       const mi = resultado.ministerio;
       void opcoes.push.avisar(resultado.avisar, {
         titulo: `Você agora faz parte do ${mi.nome}`,
+        escrito: !!mi.boasVindas?.trim(),
         corpo: corpoDeBoasVindas(mi.boasVindas, 'A liderança pôs você no ministério. Toque para ver quem toca e os próximos encontros.'),
         url: `/ministerio/${mi.id}?igrejaId=${req.params.igrejaId}`, etiqueta: `entrou-${mi.id}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push de quem entrou no ministério não saiu'));
@@ -421,6 +422,7 @@ export const rotasMinisterios: FastifyPluginAsyncZod<{ push?: Push }> = async (a
     if (r.avisar.length && opcoes.push) {
       void opcoes.push.avisar(r.avisar, {
         titulo: `Você agora faz parte do ${r.ministerio.nome}`,
+        escrito: !!r.ministerio.boasVindas?.trim(),
         corpo: corpoDeBoasVindas(r.ministerio.boasVindas, `A liderança passou você do ${r.de} para o ${r.ministerio.nome}. Toque para ver quem toca e os próximos encontros.`),
         url: `/ministerio/${r.ministerio.id}?igrejaId=${req.params.igrejaId}`, etiqueta: `entrou-${r.ministerio.id}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push de quem mudou de ministério não saiu'));

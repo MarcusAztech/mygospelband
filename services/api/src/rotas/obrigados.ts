@@ -68,7 +68,7 @@ export const rotasObrigados: FastifyPluginAsyncZod<{ push?: Push }> = async (app
     if (r === 'cheio') return res.code(409).send({ erro: 'muitos_obrigados', mensagem: `Até ${MAX_POR_DIA} obrigados por dia. Amanhã tem mais!` });
     if (opcoes.push) {
       void opcoes.push.avisar([req.body.paraUsuarioId], {
-        titulo: `💛 ${r.obrigado.de ?? 'Alguém'} agradeceu você`, corpo: r.obrigado.texto,
+        titulo: `💛 ${r.obrigado.de ?? 'Alguém'} agradeceu você`, corpo: r.obrigado.texto, escrito: true,
         url: `/ministerio/${req.params.ministerioId}?igrejaId=${req.params.igrejaId}&aba=juntos`, etiqueta: `obrigado-${r.obrigado.id}`,
       }).catch((erro: unknown) => app.log.warn({ err: erro }, 'push do obrigado não saiu'));
     }

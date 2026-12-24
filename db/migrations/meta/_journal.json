@@ -785,6 +785,13 @@
       "when": 1798058054469,
       "tag": "0111_indices_chaves",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1798152109296,
+      "tag": "0112_idioma_da_pessoa",
+      "breakpoints": true
     }
   ]
 }

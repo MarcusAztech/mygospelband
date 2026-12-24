@@ -242,7 +242,7 @@ export async function rodarLembretesDeEnquete(banco: Banco, o: Pick<OpcoesAvisos
       if (!ids.length) continue;
       const texto = (r.texto ?? '').replace(/\s+/g, ' ');
       await o.push.avisar(ids, {
-        titulo: `⏳ A enquete do ${ministerio} fecha logo`, corpo: texto.length > 120 ? `${texto.slice(0, 117)}…` : texto,
+        titulo: `⏳ A enquete do ${ministerio} fecha logo`, corpo: texto.length > 120 ? `${texto.slice(0, 117)}…` : texto, escrito: true,
         url: `/conversa/${r.ministerio_id}?igrejaId=${r.igreja_id}&enquetes=1`, etiqueta: `enquete-${r.mensagem_id}`,
       });
     } catch (e) { o.log?.(`lembrete automático da enquete ${r.mensagem_id} não saiu`, e); }

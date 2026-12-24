@@ -19,6 +19,8 @@ export const usuarios = pgTable('usuarios', {
   avisosEmail: boolean().notNull().default(true),
   /** Grupos de notificação que a pessoa não quer no celular (escala, lideranca, conversa, estudo). */
   pushSilenciados: text().array().notNull().default(sql`'{}'`),
+  /** Idioma em que a pessoa usa o app (pt, es, en): os avisos e e-mails saem nele. */
+  idioma: text().notNull().default('pt'),
   /** Versão do link da agenda (.ics); nula ou negativa = desligada. Sempre cresce em módulo, então um link antigo nunca volta a valer. */
   agendaVersao: integer(),
   /** Extensão da voz em notas MIDI. A igreja só recebe o tom sugerido, nunca estas notas. */
@@ -27,6 +29,7 @@ export const usuarios = pgTable('usuarios', {
   acessibilidade: jsonb().$type<Record<string, unknown>>().notNull().default({}),
   ...carimbos,
 }, (t) => [uniqueIndex('usuarios_email_unico').on(sql`lower(${t.email})`),
+  check('usuarios_idioma', sql`${t.idioma} in ('pt', 'es', 'en')`),
   check('usuarios_voz', sql`(${t.vozGrave} is null) = (${t.vozAguda} is null) and ${t.vozGrave} < ${t.vozAguda}`)]);
 
 export const consentimentos = pgTable('consentimentos', {
