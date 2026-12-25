@@ -7,3 +7,8 @@ export function lerEscolhido(): string | null {
 export function gravarEscolhido(idioma: string): void {
   try { SecureStore.setItem('mgb.idioma', idioma); } catch { /* sem onde guardar: vale só nesta sessão */ }
 }
+
+/** O idioma do celular, como "es-AR". */
+export function lerDoAparelho(): string | null {
+  try { return Intl.DateTimeFormat().resolvedOptions().locale; } catch { return null; }
+}

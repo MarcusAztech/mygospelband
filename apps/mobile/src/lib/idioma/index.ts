@@ -1,5 +1,5 @@
 import { DICIONARIO } from './dicionario';
-import { gravarEscolhido, lerEscolhido } from './escolhido';
+import { gravarEscolhido, lerDoAparelho, lerEscolhido } from './escolhido';
 
 /*
  * Idioma do app. A chave de cada texto é o próprio texto em português: `tr('Voltar')`.
@@ -7,8 +7,8 @@ import { gravarEscolhido, lerEscolhido } from './escolhido';
  * As traduções ficam em ./dicionario, como [espanhol, inglês].
  * O idioma é lido na abertura (há textos em constantes); trocar de idioma recarrega o app.
  *
- * Enquanto a tradução não cobre o app todo, o padrão é o português para todo mundo
- * e quem quiser escolhe outro idioma em Aparência.
+ * Sem escolha feita em Aparência, o app segue o idioma do aparelho (espanhol ou inglês);
+ * qualquer outro abre em português.
  */
 
 export type Idioma = 'pt' | 'es' | 'en';
@@ -19,8 +19,13 @@ export const IDIOMAS: { valor: Idioma; rotulo: string }[] = [
   { valor: 'en', rotulo: 'English' },
 ];
 
-const guardado = lerEscolhido();
-export const IDIOMA: Idioma = guardado === 'es' || guardado === 'en' ? guardado : 'pt';
+/** A escolha da pessoa vale sempre; sem ela, o idioma do aparelho. */
+export function escolherIdioma(escolhido: string | null, doAparelho: string | null): Idioma {
+  const inicio = (escolhido ?? doAparelho)?.slice(0, 2).toLowerCase();
+  return inicio === 'es' || inicio === 'en' ? inicio : 'pt';
+}
+
+export const IDIOMA: Idioma = escolherIdioma(lerEscolhido(), lerDoAparelho());
 
 /** Para datas e números (`toLocaleDateString(LOCALE, …)`). */
 export const LOCALE = { pt: 'pt-BR', es: 'es-419', en: 'en-US' }[IDIOMA];
