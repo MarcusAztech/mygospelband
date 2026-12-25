@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { expect, test } from 'vitest';
 import { DICIONARIO } from './dicionario';
-import { traduzir } from './index';
+import { escolherIdioma, traduzir } from './index';
 
 const SRC = join(__dirname, '../..');
 const marcas = (s: string) => [...new Set(s.match(/\{\d+\}/g) ?? [])].sort().join('');
@@ -40,4 +40,10 @@ test('traduz, preenche os valores e devolve o português quando não há traduç
   expect(traduzir('es', 'E mais {0}.', [3])).toBe('Y 3 más.');
   expect(traduzir('pt', 'E mais {0}.', [false])).toBe('E mais .');
   expect(traduzir('en', 'Nome que alguém cadastrou', [])).toBe('Nome que alguém cadastrou');
+});
+
+test('sem escolha, segue o aparelho; a escolha vale sempre', () => {
+  expect(['es-AR', 'en-US', 'pt-BR', 'fr-FR', null].map((a) => escolherIdioma(null, a))).toEqual(['es', 'en', 'pt', 'pt', 'pt']);
+  expect(escolherIdioma('pt', 'en-US')).toBe('pt');
+  expect(escolherIdioma('es', 'pt-BR')).toBe('es');
 });
