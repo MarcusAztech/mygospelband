@@ -2,6 +2,7 @@ import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka
 import { Nunito_400Regular, Nunito_600SemiBold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
+import { NavigationBar } from 'expo-navigation-bar';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
@@ -56,5 +57,12 @@ export default function RaizLayout() {
 
 function BarraDeStatus() {
   const { modoAtual } = useTema();
-  return <StatusBar style={modoAtual === 'escuro' ? 'light' : 'dark'} />;
+  // Os botões do Android seguem o tema do app, não o do aparelho: sem isso somem no app claro com o celular no escuro.
+  const estilo = modoAtual === 'escuro' ? 'light' : 'dark';
+  return (
+    <>
+      <StatusBar style={estilo} />
+      <NavigationBar style={estilo} />
+    </>
+  );
 }
