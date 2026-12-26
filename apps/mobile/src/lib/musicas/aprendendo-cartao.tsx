@@ -10,8 +10,8 @@ import { aprendendo, linkParaOuvir, resumoVersao, tomSugerido, versaoPrincipal }
 
 const MOSTRAR = 4;
 
-/** Na tela Hoje, para toda a banda: as músicas novas, com onde ouvir. Sem nenhuma, o cartão não aparece. */
-export function AprendendoNoHoje({ igrejaId, token }: { igrejaId: string; token: string }) {
+/** Na aba Ministério, para toda a banda: as músicas novas, com onde ouvir. Sem nenhuma, o cartão não aparece. */
+export function AprendendoDaBanda({ igrejaId, token }: { igrejaId: string; token: string }) {
   const router = useRouter();
   const musicas = useQuery({ queryKey: ['musicas-igreja', igrejaId], queryFn: () => api.musicasDaIgreja(token, igrejaId) });
   const novas = aprendendo(musicas.data?.itens ?? []);
