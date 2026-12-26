@@ -2,6 +2,7 @@ import { tr } from '@/lib/idioma';
 import { Tabs } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Animated, Platform, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icone } from '@/lib/icones';
 import { menosMovimento, useMenosMovimento } from '@/lib/movimento/menos';
 import { cores, fontes } from '@/lib/tema';
@@ -42,6 +43,8 @@ function rotuloDaAba({ color, children }: { color: unknown; children: string }) 
 /** Barra do app igual ao protótipo: Hoje, Escola, Músicas, Ministério, Perfil (pílula na aba ativa). */
 export default function AbasLayout() {
   const menos = useMenosMovimento();
+  // A altura fixa precisa somar a margem de baixo, senão a barra entra embaixo dos botões do Android.
+  const margens = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -50,7 +53,7 @@ export default function AbasLayout() {
         tabBarActiveTintColor: cores.primariaTexto,
         tabBarInactiveTintColor: cores.textoSuave,
         tabBarLabel: rotuloDaAba,
-        tabBarStyle: { backgroundColor: cores.barra, borderTopColor: cores.linha, height: 64, paddingTop: 6 },
+        tabBarStyle: { backgroundColor: cores.barra, borderTopColor: cores.linha, height: 64 + margens.bottom, paddingTop: 6, paddingBottom: margens.bottom },
         sceneStyle: { backgroundColor: cores.fundo },
       }}>
       <Tabs.Screen name="index" options={{ title: tr('Hoje'), tabBarIcon: iconeDaAba('hoje') }} />
