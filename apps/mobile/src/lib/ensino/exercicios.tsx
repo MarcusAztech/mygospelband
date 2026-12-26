@@ -32,6 +32,7 @@ import { escolherVozAguda, vozAguda } from './voz';
 import { type VozCantada, VozNaAula } from './voz-na-aula';
 import { Tecladinho } from './tecladinho';
 import { ToquesNoTempo } from './toques-no-tempo';
+import { VerPartitura } from './ver-partitura';
 
 type AoTerminar = (nota: number) => void;
 /** Quais notas ou acordes saíram com erro, na ordem. Vem antes da nota. */
@@ -100,6 +101,7 @@ function ExercicioTeclado({ ex, aoTerminar, aoAparelho, aoErrar, nome = nomeNota
         <Text style={estilos.passo}>{tr('{0} de {1}', Math.min(estado.passo + (estado.terminou ? 0 : 1), estado.total), estado.total)}</Text>
         {depois && <Text style={estilos.passo}>{depois}</Text>}
       </View>
+      {ex.tipo === 'notas' && <VerPartitura notas={ex.notas} vez={estado.terminou ? ex.notas.length : estado.passo} />}
       <Teclado3D notas={todas} pose={{ ...poseNoTeclado(acorde ? acorde.notas : todas, dedosDaVez, { mao: naMao?.mao, agora: estado.terminou ? [] : estado.alvo }), certas: estado.acertadas, errada: estado.errada }}
         nome={nome} aoTocar={(n) => { naTela(n); soltar(n); }}>
         <Tecladinho notas={todas} alvo={estado.alvo} acertadas={estado.acertadas} errada={estado.errada} nome={nome} dedos={dedosDaVez} aoTocar={naTela} aoSoltar={soltar} />

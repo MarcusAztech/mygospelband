@@ -28,9 +28,9 @@ describe('conteúdo de cordas e bateria', () => {
   const PCS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const raizDe = (nota: string) => (PCS[nota[0]!]! + (nota[1] === '#' ? 1 : nota[1] === 'b' ? -1 : 0) + 12) % 12;
   const doNome = (nome: string) => {
-    const [, letra, acidente, tipo = ''] = /^([A-G])(#|b)?(m7|m|5|7|sus4|add9)?$/.exec(nome)!;
+    const [, letra, acidente, tipo = ''] = /^([A-G])(#|b)?(m7|m|5|7M|7|sus4|add9)?$/.exec(nome)!;
     const raiz = raizDe(`${letra}${acidente ?? ''}`);
-    const intervalos: Record<string, number[]> = { '': [0, 4, 7], 5: [0, 7], 7: [0, 4, 7, 10], m: [0, 3, 7], m7: [0, 3, 7, 10], sus4: [0, 5, 7], add9: [0, 2, 4, 7] };
+    const intervalos: Record<string, number[]> = { '': [0, 4, 7], 5: [0, 7], 7: [0, 4, 7, 10], m: [0, 3, 7], m7: [0, 3, 7, 10], '7M': [0, 4, 7, 11], sus4: [0, 5, 7], add9: [0, 2, 4, 7] };
     return intervalos[tipo]!.map((i) => (raiz + i + 12) % 12).sort((a, b) => a - b);
   };
   const exerciciosDe = (instrumento: string) => TRILHAS.filter((t) => t.instrumento === instrumento)
@@ -38,7 +38,8 @@ describe('conteúdo de cordas e bateria', () => {
 
   it.each(['teclado', 'voz', 'violao', 'guitarra', 'baixo', 'bateria'])('%s tem um módulo por nível', (instrumento) => {
     const trilha = TRILHAS.find((t) => t.instrumento === instrumento);
-    expect(trilha?.modulos.map((m) => m.nivel)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    // O teclado tem um oitavo, de harmonia.
+    expect(trilha?.modulos.map((m) => m.nivel)).toEqual(instrumento === 'teclado' ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('semicolcheia só aparece no módulo "Quatro por tempo", devagar o bastante para a nota separar uma da outra', () => {

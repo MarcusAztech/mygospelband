@@ -11,6 +11,12 @@ export function resumoDoDia(t: Pick<TreinoDoDia, 'metaMinutos' | 'minutosFeitos'
   };
 }
 
+/** No teclado, o treino do dia abre pelos cinco dedos, com o metrônomo, e só depois vai para a aula. */
+export function aquecimentoPrimeiro(t: Pick<TreinoDoDia, 'metaMinutos' | 'minutosFeitos' | 'itens'>): Href | null {
+  const { proximo } = resumoDoDia(t);
+  return proximo?.instrumento === 'teclado' && t.minutosFeitos === 0 ? { pathname: '/dedos', params: { instrumento: 'teclado', exercicio: 'cinco', treino: '1' } } : null;
+}
+
 /** Aquecer antes de começar. Nas aulas do primeiro módulo ainda não: elas já são leves. */
 export function antesDoTreino(t: Pick<TreinoDoDia, 'metaMinutos' | 'minutosFeitos' | 'itens'>): { titulo: string; rota: Href } | null {
   const { proximo } = resumoDoDia(t);

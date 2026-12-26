@@ -10,7 +10,7 @@ import { RecheioDaBarra } from '@/lib/movimento/medida';
 import { IconeInstrumento } from '@/lib/instrumentos';
 import { useSessao } from '@/lib/sessao';
 import { cores, espaco, fontes, raio } from '@/lib/tema';
-import { antesDoTreino, fraseSequencia, letrasDaSemana, linhaDoRepertorio, resumoDoDia, rotaDoItem } from './dia';
+import { antesDoTreino, aquecimentoPrimeiro, fraseSequencia, letrasDaSemana, linhaDoRepertorio, resumoDoDia, rotaDoItem } from './dia';
 import { INSTRUMENTOS_ENSINO } from './instrumentos';
 import { instrumentoDeclarado } from './treino';
 import { rapidoParaFirmar, rapidoParaSeguir } from './treinos-rapidos';
@@ -51,7 +51,8 @@ export function TreinoDeHoje({ curto }: { curto?: boolean }) {
   }
 
   const { percentual, bateuMeta, proximo } = resumoDoDia(t);
-  const antes = antesDoTreino(t);
+  const aquecer = aquecimentoPrimeiro(t);
+  const antes = aquecer ? null : antesDoTreino(t);
   const visiveis = curto ? t.itens.filter((i) => !i.feito).slice(0, 1) : t.itens;
   return (
     <Cartao destaque titulo={tr('Treino de hoje')} acao={curto ? undefined : <Text style={estilos.minutos}>{tr('{0} de {1} min', t.minutosFeitos, t.metaMinutos)}</Text>}>
@@ -66,7 +67,7 @@ export function TreinoDeHoje({ curto }: { curto?: boolean }) {
       {bateuMeta ? <Texto claro forte>{tr('Meta de hoje batida. O que vier agora é lucro.')}</Texto>
         : !proximo && <Texto claro>{rapido ? tr('O plano de hoje acabou e faltam {0} min para a meta. Um treino rápido ajuda.', t.metaMinutos - t.minutosFeitos) : tr('Por hoje, o plano acabou. Repita uma aula ou escolha outra na Escola.')}</Texto>}
       {rapido && <Botao variante="ambar" titulo={tr('{0}, {1} min', rapido.nome, rapido.minutos)} onPress={() => router.push(rapido.rota)} />}
-      {proximo && <Botao variante="ambar" titulo={t.minutosFeitos ? tr('Seguir o treino') : tr('Começar o treino')} onPress={() => router.push(rotaDoItem(proximo))} />}
+      {proximo && <Botao variante="ambar" titulo={t.minutosFeitos ? tr('Seguir o treino') : tr('Começar o treino')} onPress={() => router.push(aquecer ?? rotaDoItem(proximo))} />}
       {antes && (
         <Pressable accessibilityRole="link" onPress={() => router.push(antes.rota)} style={estilos.ver}>
           <Text style={estilos.textoVer}>{`${antes.titulo} ›`}</Text>
