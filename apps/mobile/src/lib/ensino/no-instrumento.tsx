@@ -21,6 +21,7 @@ import { Teclado3D } from './em-3d/teclado-3d';
 import { Grade } from './exercicios-golpes';
 import { MaoDaBatidaNoBraco } from './mao-da-batida';
 import { BotoesDeOuvir, useOuvirQuadro } from './ouvir-quadro';
+import { VerPartitura } from './ver-partitura';
 import { tocarNota } from './som';
 import { Tecladinho } from './tecladinho';
 import { VirarBraco } from './virar-braco';
@@ -63,6 +64,8 @@ export function Desenhado({ quadro, agora, soou, nome = nomeNaAula, aoTocar = to
   if (d.tipo === 'teclas') {
     return (
       <>
+        {/* Uma nota por vez se lê na pauta; o acorde fica só no teclado. */}
+        {!quadro.momentos && quadro.sons.every((s, i) => i === 0 || s.em > quadro.sons[i - 1]!.em) && <VerPartitura notas={quadro.sons.flatMap((s) => ('nota' in s ? [s.nota] : []))} />}
         <Teclado3D notas={d.notas} pose={poseNoTeclado(d.notas, quadro.maos?.dedos, { mao: quadro.maos?.mao, agora: agora?.notas })} nome={nome} aoTocar={aoTocar}>
           <Tecladinho notas={d.notas} alvo={agora?.notas ?? d.notas} acertadas={[]} errada={null} aoTocar={aoTocar} aoSoltar={nada} nome={nome} acesa={tr('nota da aula')} dedos={quadro.maos?.dedos} />
         </Teclado3D>

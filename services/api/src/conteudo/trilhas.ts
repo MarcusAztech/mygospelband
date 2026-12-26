@@ -25,7 +25,7 @@ export const TRILHAS: Trilha[] = [
     id: 'teclado', instrumento: 'teclado', entrada: 'midi',
     titulo: 'Teclado para o louvor',
     descricao: 'Do jeito de sentar a acompanhar com as duas mãos, no tempo e em 6/8. Precisa de um teclado com USB (MIDI).',
-    modulos: modulos(aulasTeclado, 'teclado', ['O piano e as mãos', 'Primeiros acordes', 'Acompanhar no tempo', 'No culto', 'Com a banda', 'Quatro por tempo', 'Tons menores']),
+    modulos: modulos(aulasTeclado, 'teclado', ['O piano e as mãos', 'Primeiros acordes', 'Acompanhar no tempo', 'No culto', 'Com a banda', 'Quatro por tempo', 'Tons menores', 'Acordes de quatro notas']),
   },
   {
     id: 'voz', instrumento: 'voz', entrada: 'microfone',

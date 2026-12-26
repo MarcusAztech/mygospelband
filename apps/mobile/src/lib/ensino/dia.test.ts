@@ -1,6 +1,6 @@
 import type { ItemDoDia, TreinoDoDia } from '@mgb/contratos';
 import { describe, expect, it } from 'vitest';
-import { antesDoTreino, DO_TREINO_DA_MUSICA, fraseSequencia, letrasDaSemana, linhaDoRepertorio, resumoDoDia, rotaDoItem } from './dia';
+import { antesDoTreino, aquecimentoPrimeiro, DO_TREINO_DA_MUSICA, fraseSequencia, letrasDaSemana, linhaDoRepertorio, resumoDoDia, rotaDoItem } from './dia';
 
 const aula = (aulaId: string, feito = false): ItemDoDia => ({ tipo: 'aula', aulaId, titulo: aulaId, instrumento: 'baixo', minutos: 5, motivo: '', feito, nota: feito ? 80 : null });
 const dia = (mais: Partial<TreinoDoDia>): TreinoDoDia => ({
@@ -43,6 +43,12 @@ describe('aquecer antes do treino', () => {
     expect(antesDoTreino(de('baixo'))).toEqual({ titulo: 'Aquecer as mãos antes', rota: { pathname: '/dedos', params: { instrumento: 'baixo' } } });
     expect(antesDoTreino(de('bateria'))).toEqual({ titulo: 'Aquecer as mãos antes', rota: '/maos' });
     expect(antesDoTreino(de('voz'))).toEqual({ titulo: 'Aquecer a voz antes', rota: '/aquecer' });
+  });
+  it('no teclado, o treino abre pelo aquecimento dos cinco dedos, até na primeira aula', () => {
+    const teclado = dia({ itens: [{ ...aula('teclado-1-5'), instrumento: 'teclado' }] });
+    expect(aquecimentoPrimeiro(teclado)).toEqual({ pathname: '/dedos', params: { instrumento: 'teclado', exercicio: 'cinco', treino: '1' } });
+    expect(aquecimentoPrimeiro({ ...teclado, minutosFeitos: 5 })).toBeNull();
+    expect(aquecimentoPrimeiro(de('baixo'))).toBeNull();
   });
   it('some depois que o treino começou, quando acabou e nas primeiras aulas', () => {
     expect(antesDoTreino({ ...de('baixo'), minutosFeitos: 5 })).toBeNull();

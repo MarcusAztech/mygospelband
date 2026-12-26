@@ -10,6 +10,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { nomeNaAula } from '@/lib/ensino/avaliacao';
 import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { AvisarErro } from '@/lib/ensino/avisar-erro';
+import { eTrecho, EtapasDaAula } from '@/lib/ensino/etapas-da-aula';
 import { GuiaDaAula } from '@/lib/ensino/guia-da-aula';
 import { ImprimirAula } from '@/lib/ensino/imprimir-aula';
 import { AnotacaoDaAula } from '@/lib/ensino/caderno';
@@ -112,6 +113,7 @@ export default function TelaAula() {
       {aula.data && (
         <>
           <BarraProgresso etapa={etapa} total={total} />
+          <EtapasDaAula etapa={etapa} exercicios={aula.data.exercicios} />
 
           {/* Primeiro entender, um passo por vez; quem parou no meio de um exercício vai direto ao resumo. */}
           {etapa === -1 && aula.data.guia && entendeu !== id && !parada && <GuiaDaAula key={id} passos={aula.data.guia} aoTerminar={() => setEntendeu(id)} />}
@@ -138,17 +140,20 @@ export default function TelaAula() {
           )}
 
           {etapa >= 0 && etapa < total && (
-            <CartaoExercicio comAjuda key={`${id}-${etapa}`} ex={aula.data.exercicios[etapa]!} etapa={etapa} total={total} ultimo={etapaSeguinte(etapa, total, refazendo) === total} avaliado={notas[etapa] ?? null}
+            <CartaoExercicio comAjuda titulo={eTrecho(aula.data.exercicios[etapa]!) ? tr('Na música: {0}', (aula.data.exercicios[etapa] as { trecho: string }).trecho) : undefined} key={`${id}-${etapa}`} ex={aula.data.exercicios[etapa]!} etapa={etapa} total={total} ultimo={etapaSeguinte(etapa, total, refazendo) === total} avaliado={notas[etapa] ?? null}
               nome={nomeNaAula} aoAvaliar={avaliou} aoAparelho={aoAparelho} aoAvancar={avancar} />
           )}
 
           {etapa === total && (
             <>
-              <Cartao destaque titulo={tr('Resultado')}>
+              <Cartao destaque titulo={media >= NOTA_PARA_CONCLUIR ? tr('🏅 Conquista: {0}', aula.data.titulo) : tr('Resultado')}>
                 <NumeroVivo valor={media} style={estilos.notaFinal} />
                 <Festa quando={media >= NOTA_PARA_CONCLUIR} />
                 <Texto claro>{media >= NOTA_PARA_CONCLUIR ? tr('Aula concluída.') : tr('{0} {1} a aula fica concluída.', media >= NOTA_PARA_CONCLUIR - 15 ? tr('Faltou pouco: com') : tr('Com'), NOTA_PARA_CONCLUIR)}</Texto>
                 {comparaComMelhor(antes, media) && <Texto claro>{comparaComMelhor(antes, media)}</Texto>}
+                {media >= NOTA_PARA_CONCLUIR && modulo && progresso.data && (
+                  <Texto claro forte>{tr('{0}: {1} de {2} aulas', modulo.titulo, modulo.aulas.length - faltaNoModulo(modulo, progresso.data.aulas, id).length, modulo.aulas.length)}</Texto>
+                )}
               </Cartao>
               <TicoDiz humor={media >= 90 ? 'animado' : media >= NOTA_PARA_CONCLUIR ? 'sorrindo' : 'desconfiado'}>
                 {media >= 90 ? tr('Mandou bem. Já pode chamar o líder para ver.')

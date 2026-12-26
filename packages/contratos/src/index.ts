@@ -510,7 +510,9 @@ const PartesDaMusica = z.array(z.object({
  * Em batida, levada e acompanhar, `compasso` é 4/4 quando não vem. No 6/8 e no 12/8 o tempo é a semínima pontuada, dividida em três.
  */
 export const Exercicio = z.discriminatedUnion('tipo', [
-  z.object({ id: z.string(), tipo: z.literal('notas'), instrucao: z.string(), notas: z.array(z.number().int()) }),
+  z.object({ id: z.string(), tipo: z.literal('notas'), instrucao: z.string(), notas: z.array(z.number().int()),
+    /** O nome da música, quando as notas são um trecho dela: é a aplicação da aula. */
+    trecho: z.string().optional() }),
   z.object({ id: z.string(), tipo: z.literal('acorde'), instrucao: z.string(), nome: z.string(), notas: z.array(z.number().int()) }),
   z.object({ id: z.string(), tipo: z.literal('progressao'), instrucao: z.string(),
     acordes: z.array(z.object({ nome: z.string(), notas: z.array(z.number().int()) })) }),

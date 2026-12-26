@@ -59,6 +59,18 @@ const ESCADA_EM_DO = [
   { nome: 'Am', notas: [A - 24, C, E, A] },
 ];
 
+const TETRADES = {
+  C7M: { nome: 'C7M', notas: [C, E, G, B] }, Dm7: { nome: 'Dm7', notas: [D, F, A, C5] }, G7: { nome: 'G7', notas: [G - 12, B - 12, D, F] },
+  F7M: { nome: 'F7M', notas: [F - 12, A - 12, C, E] }, Gm7: { nome: 'Gm7', notas: [G - 12, A + 1 - 12, D, F] }, C7: { nome: 'C7', notas: [G - 12, A + 1 - 12, C, E] },
+  Am7: { nome: 'Am7', notas: [A - 12, C, E, G] }, D7: { nome: 'D7', notas: [A - 12, C, D, F + 1] }, G7M: { nome: 'G7M', notas: [G - 12, B - 12, D, F + 1] },
+};
+/** O dois-cinco-um andando pouco: o V entra invertido, com duas notas paradas. */
+const DOIS_CINCO_UM = {
+  emDo: [TETRADES.Dm7, { nome: 'G7', notas: [D, F, G, B] }, { nome: 'C7M', notas: [C, E, G, B] }],
+  emFa: [TETRADES.Gm7, TETRADES.C7, TETRADES.F7M],
+  emSol: [TETRADES.Am7, TETRADES.D7, TETRADES.G7M],
+};
+
 /** Um acorde a cada `cada` tempos; o último soa pelo mesmo tanto. */
 const noTempo = (acordes: { nome: string; notas: number[] }[], cada: number) =>
   ({ tempos: acordes.length * cada, acordes: acordes.map((a, i) => ({ ...a, tempo: i * cada })) });
@@ -96,6 +108,7 @@ export const aulasTeclado: Aula[] = [
     dica: 'Se o ombro subiu, pare, solte o braço e comece de novo. Tensão é o primeiro vício a evitar.',
     exercicios: [
       { id: 'a', tipo: 'notas', instrucao: 'Com o dedo do meio, toque o Mi quatro vezes, deixando o peso do braço cair.', notas: [E, E, E, E] },
+      { id: 'm', tipo: 'notas', trecho: 'Hino à Alegria', instrucao: 'Só o começo, com a mão arredondada e o braço solto.', notas: [E, E, F, G, G, F, E, D] },
     ],
   },
   {
@@ -112,6 +125,7 @@ export const aulasTeclado: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'notas', instrucao: 'Mão direita, um dedo por tecla. Toque com os dedos 1, 3, 2, 4 e 5.', notas: [C, E, D, F, G] },
       { id: 'b', tipo: 'notas', instrucao: 'Mão esquerda: toque com os dedos 5, 3 e 1.', notas: [C - 12, E - 12, G - 12] },
+      { id: 'm', tipo: 'notas', trecho: 'Mary tinha um carneirinho', instrucao: 'Uma música de verdade com três dedos: 3, 2 e 1.', notas: [E, D, C, D, E, E, E] },
     ],
   },
   {
@@ -143,6 +157,7 @@ export const aulasTeclado: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'notas', instrucao: 'Suba: Dó, Ré, Mi, Fá, Sol.', notas: [C, D, E, F, G] },
       { id: 'b', tipo: 'notas', instrucao: 'Desça: Sol, Fá, Mi, Ré, Dó.', notas: [G, F, E, D, C] },
+      { id: 'm', tipo: 'notas', trecho: 'Hino à Alegria', instrucao: 'A primeira frase inteira, sem tirar a mão do lugar.', notas: [E, E, F, G, G, F, E, D, C, C, D, E, E, D, D] },
     ],
   },
   {
@@ -155,6 +170,7 @@ export const aulasTeclado: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'notas', instrucao: 'Com a mão esquerda: Dó, Ré, Mi, Fá, Sol, a partir do Dó de baixo.', notas: [C - 12, D - 12, E - 12, F - 12, G - 12] },
       { id: 'b', tipo: 'notas', instrucao: 'As fundamentais de C, G, Am e F: Dó, Sol, Lá, Fá.', notas: [C - 12, G - 12, A - 12, F - 12] },
+      { id: 'm', tipo: 'notas', trecho: 'Hino à Alegria', instrucao: 'A mesma frase com a mão esquerda, no grave.', notas: [E - 12, E - 12, F - 12, G - 12, G - 12, F - 12, E - 12, D - 12, C - 12, C - 12, D - 12, E - 12, E - 12, D - 12, D - 12] },
     ],
   },
   {
@@ -200,6 +216,7 @@ export const aulasTeclado: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'notas', instrucao: 'Toque a escala subindo.', notas: [C, D, E, F, G, A, B, C5] },
       { id: 'b', tipo: 'notas', instrucao: 'Agora descendo.', notas: [C5, B, A, G, F, E, D, C] },
+      { id: 'm', tipo: 'notas', trecho: 'Brilha, brilha, estrelinha', instrucao: 'Do Dó ao Lá. Estique a mão com calma para alcançar.', notas: [C, C, G, G, A, A, G, F, F, E, E, D, D, C] },
     ],
   },
   {
@@ -230,6 +247,7 @@ export const aulasTeclado: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'notas', instrucao: 'Mão direita: suba a escala de Sol.', notas: [G, A, B, C5, D + 12, E + 12, F + 13, G + 12] },
       { id: 'b', tipo: 'notas', instrucao: 'Agora desça.', notas: [G + 12, F + 13, E + 12, D + 12, C5, B, A, G] },
+      { id: 'm', tipo: 'notas', trecho: 'Hino à Alegria', instrucao: 'O mesmo hino, agora em Sol.', notas: [B, B, C5, D + 12, D + 12, C5, B, A, G, G, A, B, B, A, A] },
     ],
   },
   {
@@ -554,6 +572,56 @@ export const aulasTeclado: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'progressao', instrucao: 'B7 e Em; depois Am, B7 e Em.', acordes: [EM_MI_MENOR.B7, EM_MI_MENOR.Em, EM_MI_MENOR.Am, EM_MI_MENOR.B7, EM_MI_MENOR.Em] },
       { id: 'b', tipo: 'acompanhar', instrucao: 'Em, C, G, D, um por compasso.', bpm: 72, ...noTempo([EM_MI_MENOR.Em, EM_MI_MENOR.C, EM_MI_MENOR.G, EM_MI_MENOR.D], 4) },
+    ],
+  },
+  {
+    id: 'teclado-8-1', titulo: 'Acordes de quatro notas', minutos: 9,
+    teoria: [
+      'A tétrade é o acorde de três notas com mais uma: a sétima. Pule uma, pule uma, pule uma: Dó, Mi, Sol, Si.',
+      'Com a sétima maior o acorde se chama C7M e soa macio. É a cor de muita música de adoração.',
+    ],
+    dica: 'Se quatro notas embolarem, toque o baixo na esquerda e três na direita.',
+    exercicios: [
+      { id: 'a', tipo: 'acorde', instrucao: 'Toque o C7M: Dó, Mi, Sol, Si.', nome: 'C7M', notas: TETRADES.C7M.notas },
+      { id: 'b', tipo: 'acorde', instrucao: 'Toque o F7M: Fá, Lá, Dó, Mi.', nome: 'F7M', notas: TETRADES.F7M.notas },
+    ],
+  },
+  {
+    id: 'teclado-8-2', titulo: 'Três tipos de sétima', minutos: 9,
+    teoria: [
+      'Maior com sétima maior (C7M), menor com sétima (Dm7) e maior com sétima (G7) são os três que mais aparecem.',
+      'Nas teclas brancas de Dó eles já saem prontos: C7M no primeiro grau, Dm7 no segundo e G7 no quinto.',
+    ],
+    dica: 'Ouça a diferença: o 7M descansa, o m7 é suave e o 7 pede para andar.',
+    exercicios: [
+      { id: 'a', tipo: 'acorde', instrucao: 'Toque o Dm7: Ré, Fá, Lá, Dó.', nome: 'Dm7', notas: TETRADES.Dm7.notas },
+      { id: 'b', tipo: 'acorde', instrucao: 'Toque o G7: Sol, Si, Ré, Fá.', nome: 'G7', notas: TETRADES.G7.notas },
+      { id: 'c', tipo: 'progressao', instrucao: 'Agora em fila: C7M, Dm7, G7.', acordes: [TETRADES.C7M, TETRADES.Dm7, TETRADES.G7] },
+    ],
+  },
+  {
+    id: 'teclado-8-3', titulo: 'O dois-cinco-um em Dó', minutos: 10,
+    teoria: [
+      'O 2-5-1 é um caminho de três acordes: o do segundo grau, o do quinto e o do primeiro. Em Dó: Dm7, G7, C7M.',
+      'É o jeito mais comum de chegar em casa. No louvor, no jazz e no fim de muito hino.',
+    ],
+    dica: 'No G7, deixe o Ré e o Fá parados. Só os outros dois dedos andam.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'Dm7, G7 e C7M, devagar.', acordes: DOIS_CINCO_UM.emDo },
+      { id: 'b', tipo: 'acompanhar', instrucao: 'No tempo, um por compasso.', bpm: 60, ...noTempo(DOIS_CINCO_UM.emDo, 4) },
+    ],
+  },
+  {
+    id: 'teclado-8-4', titulo: 'O dois-cinco-um em Fá e em Sol', minutos: 11,
+    teoria: [
+      'O mesmo caminho em outro tom: em Fá é Gm7, C7, F7M; em Sol é Am7, D7, G7M.',
+      'Quem sabe o 2-5-1 reconhece meio caminho de qualquer cifra.',
+    ],
+    dica: 'Antes de tocar, diga em voz alta: dois, cinco, um.',
+    exercicios: [
+      { id: 'a', tipo: 'progressao', instrucao: 'Em Fá: Gm7, C7, F7M.', acordes: DOIS_CINCO_UM.emFa },
+      { id: 'b', tipo: 'progressao', instrucao: 'Em Sol: Am7, D7, G7M.', acordes: DOIS_CINCO_UM.emSol },
+      { id: 'c', tipo: 'acompanhar', instrucao: 'No tempo, os dois tons em seguida.', bpm: 60, ...noTempo([...DOIS_CINCO_UM.emFa, ...DOIS_CINCO_UM.emSol], 4) },
     ],
   },
 ];
