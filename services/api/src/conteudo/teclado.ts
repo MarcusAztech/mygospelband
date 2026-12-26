@@ -69,10 +69,60 @@ const repetindo = (acordes: { nome: string; notas: number[] }[], golpes: number[
 
 export const aulasTeclado: Aula[] = [
   {
+    id: 'teclado-1-5', titulo: 'Como o piano funciona', minutos: 6,
+    teoria: [
+      'No piano, cada tecla faz um martelo bater numa corda. Da esquerda para a direita o som vai do grave ao agudo.',
+      'O teclado eletrônico e o piano digital têm as teclas na mesma ordem. O que se aprende em um vale no outro.',
+    ],
+    guia: [
+      { figura: 'piano-inteiro', titulo: 'O piano inteiro', texto: 'São 88 teclas: 52 brancas e 36 pretas. À esquerda ficam os sons graves, à direita os agudos. Arraste o desenho e toque nas teclas.' },
+      { figura: 'por-dentro', titulo: 'O que acontece quando você aperta', texto: 'A tecla levanta um martelo, que bate na corda e volta. Soltando a tecla, o abafador encosta na corda e o som para. Toque mais forte e o som sai mais forte.' },
+    ],
+    dica: 'Antes de estudar, conte as teclas do seu teclado: 61 bastam para começar.',
+    exercicios: [
+      { id: 'a', tipo: 'notas', instrucao: 'Ouça a diferença: toque um Dó grave, o Dó central e um Dó agudo.', notas: [C - 24, C, C + 24] },
+    ],
+  },
+  {
+    id: 'teclado-1-6', titulo: 'Como sentar e formar a mão', minutos: 7,
+    teoria: [
+      'Sente na metade da frente do banco, de frente para o meio do teclado, com o antebraço na altura das teclas.',
+      'A mão fica arredondada, como se segurasse uma bolinha. O peso vem do braço, não da força do dedo.',
+    ],
+    guia: [
+      { figura: 'sentar', titulo: 'Onde o corpo fica', texto: 'Pés no chão, costas soltas e compridas, cotovelos um pouco à frente do corpo. Suba ou desça o banco até o antebraço ficar reto com as teclas.' },
+      { figura: 'mao-curva', titulo: 'A forma da mão', texto: 'Deixe o braço solto ao lado do corpo e olhe a mão: os dedos já ficam curvados. Leve essa mesma forma até as teclas. O punho não cai nem sobe.' },
+    ],
+    dica: 'Se o ombro subiu, pare, solte o braço e comece de novo. Tensão é o primeiro vício a evitar.',
+    exercicios: [
+      { id: 'a', tipo: 'notas', instrucao: 'Com o dedo do meio, toque o Mi quatro vezes, deixando o peso do braço cair.', notas: [E, E, E, E] },
+    ],
+  },
+  {
+    id: 'teclado-1-7', titulo: 'O número de cada dedo', minutos: 6,
+    teoria: [
+      'No piano os dedos têm número: 1 é o polegar, 2 o indicador, 3 o médio, 4 o anelar e 5 o mindinho. Vale igual para as duas mãos.',
+      'Esse número escrito junto da nota se chama dedilhado. Ele diz qual dedo toca, para a mão não se perder.',
+    ],
+    guia: [
+      { figura: 'dedos', titulo: 'De 1 a 5', texto: 'Toque num número: o mesmo dedo acende nas duas mãos. Depois feche os olhos, diga um número e mexa o dedo.' },
+      { figura: 'maos-no-teclado', titulo: 'Um dedo em cada tecla', texto: 'Os cinco dedos descansam em cinco teclas brancas vizinhas. Na direita quem começa no Dó é o polegar; na esquerda, o mindinho.' },
+    ],
+    dica: 'O 4 e o 5 são os mais fracos. É normal: eles ficam fortes com os dias.',
+    exercicios: [
+      { id: 'a', tipo: 'notas', instrucao: 'Mão direita, um dedo por tecla. Toque com os dedos 1, 3, 2, 4 e 5.', notas: [C, E, D, F, G] },
+      { id: 'b', tipo: 'notas', instrucao: 'Mão esquerda: toque com os dedos 5, 3 e 1.', notas: [C - 12, E - 12, G - 12] },
+    ],
+  },
+  {
     id: 'teclado-1-1', titulo: 'Onde fica o Dó', minutos: 5,
     teoria: [
       'As teclas pretas vêm em grupos de duas e de três. O Dó é a tecla branca logo à esquerda do grupo de duas pretas.',
       'O Dó do meio do teclado se chama Dó central. É dele que a gente parte em quase tudo no louvor.',
+    ],
+    guia: [
+      { figura: 'grupos', titulo: 'Duas pretas, três pretas', texto: 'As teclas pretas se repetem em grupos de duas e de três, do começo ao fim. É por elas que você se acha sem contar.' },
+      { figura: 'nomes', titulo: 'Sete nomes que se repetem', texto: 'Dó, Ré, Mi, Fá, Sol, Lá, Si, e começa de novo no Dó. De um Dó até o seguinte é uma oitava.' },
     ],
     dica: 'Procure o grupo de duas pretas. O Dó está sempre do lado esquerdo dele. Sempre.',
     exercicios: [
@@ -86,22 +136,13 @@ export const aulasTeclado: Aula[] = [
       'Depois do Dó vêm Ré, Mi, Fá e Sol, cada uma na tecla branca seguinte.',
       'Na mão direita, polegar no Dó (dedo 1) e cada dedo numa tecla: é a posição de cinco dedos.',
     ],
+    guia: [
+      { figura: 'maos-no-teclado', titulo: 'A posição de Dó', texto: 'Polegar direito no Dó central e um dedo em cada tecla até o Sol. Os dedos que não estão tocando continuam encostados nas teclas.' },
+    ],
     dica: 'Não olhe para cada tecla. Deixe os dedos parados em cima das cinco e só aperte.',
     exercicios: [
       { id: 'a', tipo: 'notas', instrucao: 'Suba: Dó, Ré, Mi, Fá, Sol.', notas: [C, D, E, F, G] },
       { id: 'b', tipo: 'notas', instrucao: 'Desça: Sol, Fá, Mi, Ré, Dó.', notas: [G, F, E, D, C] },
-    ],
-  },
-  {
-    id: 'teclado-1-3', titulo: 'A escala de Dó maior', minutos: 8,
-    teoria: [
-      'A escala de Dó maior usa só as teclas brancas, de um Dó até o próximo: Dó, Ré, Mi, Fá, Sol, Lá, Si, Dó.',
-      'Para caber em uma mão, o polegar passa por baixo depois do Mi (dedilhado 1-2-3-1-2-3-4-5).',
-    ],
-    dica: 'A passagem do polegar é onde todo mundo tropeça. Vá devagar. Ninguém está cronometrando.',
-    exercicios: [
-      { id: 'a', tipo: 'notas', instrucao: 'Toque a escala subindo.', notas: [C, D, E, F, G, A, B, C5] },
-      { id: 'b', tipo: 'notas', instrucao: 'Agora descendo.', notas: [C5, B, A, G, F, E, D, C] },
     ],
   },
   {
@@ -114,6 +155,81 @@ export const aulasTeclado: Aula[] = [
     exercicios: [
       { id: 'a', tipo: 'notas', instrucao: 'Com a mão esquerda: Dó, Ré, Mi, Fá, Sol, a partir do Dó de baixo.', notas: [C - 12, D - 12, E - 12, F - 12, G - 12] },
       { id: 'b', tipo: 'notas', instrucao: 'As fundamentais de C, G, Am e F: Dó, Sol, Lá, Fá.', notas: [C - 12, G - 12, A - 12, F - 12] },
+    ],
+  },
+  {
+    id: 'teclado-1-9', titulo: 'Tom, semitom e o que é uma escala', minutos: 7,
+    teoria: [
+      'Semitom é a menor distância no teclado: de uma tecla para a vizinha, contando as pretas. Um tom são dois semitons.',
+      'Escala é uma fila de notas em ordem. A escala maior segue sempre o mesmo desenho: tom, tom, semitom, tom, tom, tom, semitom.',
+    ],
+    guia: [
+      { figura: 'tom-e-semitom', titulo: 'O desenho da escala maior', texto: 'Ande pela escala e olhe os saltos. Entre Mi e Fá, e entre Si e Dó, não existe tecla preta: ali é semitom.' },
+    ],
+    dica: 'Decore o desenho, não a lista de notas. Com ele você monta a escala maior de qualquer tom.',
+    exercicios: [
+      { id: 'a', tipo: 'notas', instrucao: 'Os dois semitons da escala: Mi e Fá, depois Si e o Dó de cima.', notas: [E, F, B, C5] },
+      { id: 'b', tipo: 'notas', instrucao: 'Agora por tons: Dó, Ré, Mi.', notas: [C, D, E] },
+    ],
+  },
+  {
+    id: 'teclado-1-10', titulo: 'O polegar passa por baixo', minutos: 7,
+    teoria: [
+      'A escala tem oito notas e a mão tem cinco dedos. Depois do terceiro dedo, o polegar passa por baixo e a mão anda.',
+      'Na descida acontece o contrário: depois do polegar, o terceiro dedo passa por cima.',
+    ],
+    guia: [
+      { figura: 'polegar-direita', titulo: 'A passagem, devagar', texto: 'Avance nota por nota. Enquanto o 2 e o 3 tocam, o polegar já vai entrando por baixo, rumo ao Fá. O punho segue reto e o cotovelo acompanha.' },
+    ],
+    dica: 'Não torça o punho para ajudar o polegar. Se torceu, está rápido demais.',
+    exercicios: [
+      { id: 'a', tipo: 'notas', instrucao: 'Só a passagem: Dó, Ré, Mi com 1, 2, 3 e o polegar no Fá.', notas: [C, D, E, F] },
+      { id: 'b', tipo: 'notas', instrucao: 'Agora volte: Fá com o polegar e o terceiro dedo por cima até o Mi.', notas: [F, E, D, C] },
+    ],
+  },
+  {
+    id: 'teclado-1-3', titulo: 'A escala de Dó maior', minutos: 8,
+    teoria: [
+      'A escala de Dó maior usa só as teclas brancas, de um Dó até o próximo: Dó, Ré, Mi, Fá, Sol, Lá, Si, Dó.',
+      'Para caber em uma mão, o polegar passa por baixo depois do Mi (dedilhado 1-2-3-1-2-3-4-5).',
+    ],
+    guia: [
+      { figura: 'polegar-direita', titulo: 'A escala com a mão direita', texto: 'O dedilhado é 1, 2, 3, e de novo 1, 2, 3, 4, 5. Suba no desenho, nota por nota, antes de tocar.' },
+    ],
+    dica: 'A passagem do polegar é onde todo mundo tropeça. Vá devagar. Ninguém está cronometrando.',
+    exercicios: [
+      { id: 'a', tipo: 'notas', instrucao: 'Toque a escala subindo.', notas: [C, D, E, F, G, A, B, C5] },
+      { id: 'b', tipo: 'notas', instrucao: 'Agora descendo.', notas: [C5, B, A, G, F, E, D, C] },
+    ],
+  },
+  {
+    id: 'teclado-1-11', titulo: 'A escala de Dó na mão esquerda', minutos: 8,
+    teoria: [
+      'Na esquerda o dedilhado é 5, 4, 3, 2, 1 e depois 3, 2, 1. Quem passa é o terceiro dedo, por cima do polegar.',
+      'Treine uma mão de cada vez. Juntar as duas vem depois que cada uma anda sozinha.',
+    ],
+    guia: [
+      { figura: 'polegar-esquerda', titulo: 'O terceiro dedo passa por cima', texto: 'Avance nota por nota. No Lá, o terceiro dedo cruza por cima do polegar e a mão chega ao novo lugar.' },
+    ],
+    dica: 'A esquerda demora mais. Comece o estudo por ela enquanto a cabeça está fresca.',
+    exercicios: [
+      { id: 'a', tipo: 'notas', instrucao: 'Mão esquerda, subindo.', notas: [C - 12, D - 12, E - 12, F - 12, G - 12, A - 12, B - 12, C] },
+      { id: 'b', tipo: 'notas', instrucao: 'Agora descendo.', notas: [C, B - 12, A - 12, G - 12, F - 12, E - 12, D - 12, C - 12] },
+    ],
+  },
+  {
+    id: 'teclado-1-12', titulo: 'A escala de Sol maior', minutos: 8,
+    teoria: [
+      'Começando no Sol, o desenho da escala maior pede uma tecla preta: o Fá#, no lugar do Fá.',
+      'O dedilhado é o mesmo da escala de Dó: 1, 2, 3, 1, 2, 3, 4, 5 na direita.',
+    ],
+    guia: [
+      { figura: 'tom-e-semitom', titulo: 'O mesmo desenho em outro lugar', texto: 'Escolha Sol e ande pela escala. Para o último semitom cair no lugar certo, o Fá vira Fá#.' },
+    ],
+    dica: 'O quarto dedo é quem pega o Fá#. Deixe a mão um pouco mais para dentro do teclado.',
+    exercicios: [
+      { id: 'a', tipo: 'notas', instrucao: 'Mão direita: suba a escala de Sol.', notas: [G, A, B, C5, D + 12, E + 12, F + 13, G + 12] },
+      { id: 'b', tipo: 'notas', instrucao: 'Agora desça.', notas: [G + 12, F + 13, E + 12, D + 12, C5, B, A, G] },
     ],
   },
   {
