@@ -1,7 +1,7 @@
 import { tr } from '@/lib/idioma';
 import { Tabs } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Animated, Platform, View } from 'react-native';
+import { Animated, Platform, Text, View } from 'react-native';
 import { Icone } from '@/lib/icones';
 import { menosMovimento, useMenosMovimento } from '@/lib/movimento/menos';
 import { cores, fontes } from '@/lib/tema';
@@ -30,6 +30,15 @@ function iconeDaAba(nome: NomeIcone) {
   };
 }
 
+/** O nome da aba usa a largura toda dela: medido justo, em alguns Android saía "H..." e "Pe...". */
+function rotuloDaAba({ color, children }: { color: unknown; children: string }) {
+  return (
+    <Text numberOfLines={1} style={{ alignSelf: 'stretch', textAlign: 'center', fontFamily: fontes.textoForte, fontSize: 11, color: typeof color === 'string' ? color : cores.textoSuave }}>
+      {children}
+    </Text>
+  );
+}
+
 /** Barra do app igual ao protótipo: Hoje, Escola, Músicas, Ministério, Perfil (pílula na aba ativa). */
 export default function AbasLayout() {
   const menos = useMenosMovimento();
@@ -40,7 +49,7 @@ export default function AbasLayout() {
         animation: menos ? 'none' : 'shift', // a aba nova vem do lado em que ela está na barra
         tabBarActiveTintColor: cores.primariaTexto,
         tabBarInactiveTintColor: cores.textoSuave,
-        tabBarLabelStyle: { fontFamily: fontes.textoForte, fontSize: 11 },
+        tabBarLabel: rotuloDaAba,
         tabBarStyle: { backgroundColor: cores.barra, borderTopColor: cores.linha, height: 64, paddingTop: 6 },
         sceneStyle: { backgroundColor: cores.fundo },
       }}>

@@ -24,7 +24,8 @@ export function BotaoVoltar({ para = '/' }: { para?: Href }) {
       <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
         <Path d="M15 5l-7 7 7 7" stroke={cores.primariaTexto} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
-      <Text style={{ fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15 }}>{tr('Voltar')}</Text>
+      {/* Folga na largura: no Android o texto medido justo saía como "Volta". */}
+      <Text style={{ fontFamily: fontes.textoForte, color: cores.primariaTexto, fontSize: 15, minWidth: 58 }}>{tr('Voltar')}</Text>
     </Pressable>
   );
 }
