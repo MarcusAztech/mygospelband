@@ -1,11 +1,12 @@
 import { tr } from '@/lib/idioma';
 import { useMutation } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { type Href, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { api } from '@/lib/api';
 import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
+import { PrivacidadeETermos } from '@/lib/privacidade';
 import { useSessao } from '@/lib/sessao';
 import { TicoDiz } from '@/lib/tico';
 
@@ -13,6 +14,9 @@ import { TicoDiz } from '@/lib/tico';
 export default function Entrar() {
   const router = useRouter();
   const { guardar } = useSessao();
+  const { voltar } = useLocalSearchParams<{ voltar?: string }>();
+  // Como primeira tela do app não há para onde voltar; vindo de outra (o convite), mostra o topo com Voltar.
+  const primeira = !router.canGoBack();
   const [email, setEmail] = useState('');
   const [codigo, setCodigo] = useState('');
   const [etapa, setEtapa] = useState<'email' | 'codigo'>('email');
@@ -25,15 +29,16 @@ export default function Entrar() {
     mutationFn: (digitado: string) => api.entrar(email.trim(), digitado, `${Platform.OS}`),
     onSuccess: async (sessao) => {
       await guardar(sessao.token);
-      // Volta para a tela que abriu o login (o Perfil), sem empilhar outra cópia das abas.
+      // Volta para a tela que abriu o login (o convite), sem empilhar outra cópia das abas.
       if (router.canGoBack()) router.back();
-      else router.replace('/perfil');
+      // Só caminhos do próprio app: o endereço vem do link.
+      else router.replace((voltar?.startsWith('/') && !voltar.startsWith('//') ? voltar : '/') as Href);
     },
   });
 
   return (
-    <Tela>
-      <Stack.Screen options={{ headerShown: true, title: tr('Entrar') }} />
+    <Tela titulo={primeira ? tr('MyGospelBand') : undefined} subtitulo={primeira ? tr('Entre para ver sua escala e começar a treinar') : undefined}>
+      <Stack.Screen options={{ headerShown: !primeira, title: tr('Entrar') }} />
       <TicoDiz humor={etapa === 'codigo' ? 'animado' : 'sorrindo'}>
         {etapa === 'email' ? tr('Me diz teu e-mail que eu mando um código. Senha é coisa do passado.') : tr('Mandei! Olha a caixa de entrada (e o spam, que às vezes ele se esconde lá).')}
       </TicoDiz>
@@ -79,6 +84,12 @@ export default function Entrar() {
             desabilitado={codigo.length !== 6} />
           <Botao secundario titulo={tr('Usar outro e-mail')} onPress={() => { setEtapa('email'); setCodigo(''); }} />
         </Cartao>
+      )}
+      {primeira && (
+        <>
+          <Botao secundario titulo={tr('Aparência e idioma')} onPress={() => router.push('/aparencia')} />
+          <PrivacidadeETermos />
+        </>
       )}
     </Tela>
   );

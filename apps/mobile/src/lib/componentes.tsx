@@ -98,7 +98,7 @@ const estilos = StyleSheet.create({
   bolha: { position: 'absolute', width: 120, height: 120, borderRadius: 60, right: -30, top: -50, backgroundColor: 'rgba(255,255,255,0.16)' },
   bolhaAmbar: { position: 'absolute', width: 92, height: 92, borderRadius: 46, right: -50, bottom: -20, backgroundColor: 'rgba(242,181,68,0.35)' },
   cabecalho: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espaco.p },
-  titulo: { fontFamily: fontes.titulo, fontSize: 19, color: cores.texto, flexShrink: 1 },
+  titulo: { fontFamily: fontes.titulo, fontSize: 19, color: cores.texto, flexGrow: 1, flexShrink: 1 },
   texto: { fontFamily: fontes.texto, fontSize: 15, color: cores.texto, lineHeight: 22 },
   suave: { fontFamily: fontes.texto, fontSize: 13, color: cores.textoSuave, lineHeight: 18 },
   etiqueta: { alignSelf: 'flex-start', borderRadius: raio.pilula, paddingHorizontal: 10, paddingVertical: 3 },
