@@ -10,6 +10,7 @@ import { Cartao, Etiqueta, Tela, Texto } from '@/lib/componentes';
 import { nomeNaAula } from '@/lib/ensino/avaliacao';
 import { avaliacoesParaEnviar, type Avaliado } from '@/lib/ensino/confianca';
 import { AvisarErro } from '@/lib/ensino/avisar-erro';
+import { GuiaDaAula } from '@/lib/ensino/guia-da-aula';
 import { ImprimirAula } from '@/lib/ensino/imprimir-aula';
 import { AnotacaoDaAula } from '@/lib/ensino/caderno';
 import { ConviteProfessor } from '@/lib/ensino/convite-professor';
@@ -48,6 +49,7 @@ export default function TelaAula() {
   const [etapa, setEtapa] = useState(-1); // -1 teoria; 0..n-1 exercício; n resultado
   const [notas, setNotas] = useState<(Avaliado | null)[]>([]);
   const [refazendo, setRefazendo] = useState<number[] | null>(null); // só estes exercícios, com as outras notas mantidas
+  const [entendeu, setEntendeu] = useState<string>(); // o id da aula cuja explicação já passou
   const [antes, setAntes] = useState<number>(); // a melhor nota antes desta tentativa
   const melhorAqui = useRef<number | undefined>(undefined); // sem internet, o progresso só muda depois
   const aparelho = useRef<string | undefined>(undefined);
@@ -111,13 +113,17 @@ export default function TelaAula() {
         <>
           <BarraProgresso etapa={etapa} total={total} />
 
-          {etapa === -1 && (
+          {/* Primeiro entender, um passo por vez; quem parou no meio de um exercício vai direto ao resumo. */}
+          {etapa === -1 && aula.data.guia && entendeu !== id && !parada && <GuiaDaAula key={id} passos={aula.data.guia} aoTerminar={() => setEntendeu(id)} />}
+
+          {etapa === -1 && (!aula.data.guia || entendeu === id || !!parada) && (
             <>
               <Cartao titulo={aula.data.titulo}>
                 <Etiqueta tom="marca">{tr('{0} min · {1} exercício{2}', aula.data.minutos, total, total > 1 ? tr('s') : '')}</Etiqueta>
                 {jaFez && <Texto suave>{jaFezEstaAula(jaFez)}</Texto>}
                 {aula.data.teoria.map((p, i) => <Texto key={i}>{p}</Texto>)}
               </Cartao>
+              {aula.data.guia && !parada && <Botao secundario titulo={tr('Rever a explicação')} onPress={() => setEntendeu(undefined)} />}
               <TicoDiz humor="sorrindo">{aula.data.dica}</TicoDiz>
               <OuvirTexto key={id} partes={[...aula.data.teoria, aula.data.dica]} />
               <NoInstrumento key={`desenho-${id}`} exercicios={aula.data.exercicios} />

@@ -9,7 +9,7 @@ import { traduzirAulas } from '../src/idioma/index.js';
 /** Tudo o que as rotas de aula escrevem em português (os ids e códigos não têm espaço nem acento). */
 function frases(valor: unknown, campo = '', achadas: string[] = []): string[] {
   if (typeof valor === 'string') {
-    if (['titulo', 'descricao', 'teoria', 'dica', 'instrucao', 'motivo'].includes(campo) || (campo === 'nome' && /\s|[à-ú]/i.test(valor))) achadas.push(valor);
+    if (['titulo', 'descricao', 'teoria', 'texto', 'dica', 'instrucao', 'motivo'].includes(campo) || (campo === 'nome' && /\s|[à-ú]/i.test(valor))) achadas.push(valor);
   } else if (Array.isArray(valor)) valor.forEach((v) => frases(v, campo, achadas));
   else if (valor && typeof valor === 'object') Object.entries(valor).forEach(([k, v]) => frases(v, k, achadas));
   return achadas;

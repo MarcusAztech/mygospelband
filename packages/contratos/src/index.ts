@@ -541,12 +541,24 @@ export const Exercicio = z.discriminatedUnion('tipo', [
 ]);
 export type Exercicio = z.infer<typeof Exercicio>;
 
+/** Os desenhos que uma aula sabe mostrar, um por passo da explicação. */
+export const FiguraDaAula = z.enum([
+  'piano-inteiro', 'por-dentro', 'sentar', 'mao-curva', 'dedos', 'maos-no-teclado', 'grupos', 'nomes', 'polegar-direita', 'polegar-esquerda', 'tom-e-semitom',
+]);
+export type FiguraDaAula = z.infer<typeof FiguraDaAula>;
+
+/** Um passo da explicação: uma ideia só, com o desenho dela. */
+export const PassoDaExplicacao = z.object({ figura: FiguraDaAula, titulo: z.string(), texto: z.string() });
+export type PassoDaExplicacao = z.infer<typeof PassoDaExplicacao>;
+
 export const Aula = z.object({
   id: z.string(),
   titulo: z.string(),
   minutos: z.number().int(),
   /** Teoria curta, em parágrafos. */
   teoria: z.array(z.string()),
+  /** A explicação desenhada, passo a passo, antes da teoria e dos exercícios. */
+  guia: z.array(PassoDaExplicacao).optional(),
   /** Dica do Tico no fim da teoria. */
   dica: z.string(),
   exercicios: z.array(Exercicio),

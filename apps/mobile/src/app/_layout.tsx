@@ -6,11 +6,12 @@ import { NavigationBar } from 'expo-navigation-bar';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import '@/lib/convite-instalar';
 import { EnviaNotas } from '@/lib/ensino/guardar-nota';
 import { FaixaSemInternet, GuardaCultos } from '@/lib/guarda-cultos';
 import { MolduraPainel } from '@/lib/painel/moldura';
+import { Porta } from '@/lib/porta';
 import { ProvedorSessao } from '@/lib/sessao';
 import { ProvedorTema, useTema } from '@/lib/tema-contexto';
 import { BotaoVoltar } from '@/lib/voltar';
@@ -27,8 +28,10 @@ export default function RaizLayout() {
   const { width } = useWindowDimensions();
   const [cliente] = useState(() => new QueryClient({ defaultOptions: { // Sem internet, a consulta roda mesmo assim: é ela que busca a cópia guardada.
     queries: { retry: 1, networkMode: 'always', refetchOnReconnect: true } } }));
-  // Enquanto as fontes não chegam, o texto aparece na fonte do sistema (não trava a tela).
-  useFonts({ Fredoka_600SemiBold, Fredoka_700Bold, Nunito_400Regular, Nunito_600SemiBold, Nunito_800ExtraBold });
+  const [fontesProntas, erroNasFontes] = useFonts({ Fredoka_600SemiBold, Fredoka_700Bold, Nunito_400Regular, Nunito_600SemiBold, Nunito_800ExtraBold });
+  // No celular, o texto medido antes de a fonte chegar fica com a largura errada e sai cortado ("Ir para a"),
+  // então espera. Na web o navegador refaz as contas sozinho.
+  if (Platform.OS !== 'web' && !fontesProntas && !erroNasFontes) return null;
   return (
     <QueryClientProvider client={cliente}>
       <ProvedorSessao>
@@ -49,6 +52,7 @@ export default function RaizLayout() {
               headerTitleStyle: { fontFamily: 'Fredoka_600SemiBold', color: cores.texto, maxWidth: width - FORA_DO_TITULO } as object,
             }} />
           </MolduraPainel>
+          <Porta />
         </ProvedorTema>
       </ProvedorSessao>
     </QueryClientProvider>

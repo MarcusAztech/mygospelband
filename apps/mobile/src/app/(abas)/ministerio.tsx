@@ -15,6 +15,7 @@ import { Pilulas } from '@/lib/pilulas';
 import { TicoDiz } from '@/lib/tico';
 import { Avatar } from '@/lib/avatar';
 import { IconeInstrumento } from '@/lib/instrumentos';
+import { AprendendoDaBanda } from '@/lib/musicas/aprendendo-cartao';
 import { coresDosMinisterios, DIAS_CURTOS, FUNCAO_DO_INSTRUMENTO } from '@/lib/ministerio/cores';
 import { MapaIgreja } from '@/lib/ministerio/mapa';
 import { useSessao } from '@/lib/sessao';
@@ -111,6 +112,7 @@ export default function Ministerio() {
       {paraConfirmar > 1 && token && igrejaId && <ConfirmarTodas token={token} igrejaId={igrejaId} quantas={paraConfirmar} />}
       {token && igrejaId && <MeuMesNaEscala token={token} igrejaId={igrejaId} />}
       {token && igrejaId && <MeusLugaresFixos token={token} igrejaId={igrejaId} />}
+      {token && igrejaId && <AprendendoDaBanda igrejaId={igrejaId} token={token} />}
       {cultos.isPending && <ActivityIndicator color={cores.primaria} />}
       {cultos.isError && <Cartao titulo={tr('Escalas')}><Texto>{tr('Não consegui carregar os cultos.')}</Texto></Cartao>}
       {minhas.slice(0, 3).map((c, i) => (

@@ -1,7 +1,7 @@
 import { tr } from '@/lib/idioma';
 import { Tabs } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Animated, Platform, View } from 'react-native';
+import { Animated, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icone } from '@/lib/icones';
 import { menosMovimento, useMenosMovimento } from '@/lib/movimento/menos';
@@ -31,6 +31,15 @@ function iconeDaAba(nome: NomeIcone) {
   };
 }
 
+/** O nome da aba usa a largura toda dela: medido justo, em alguns Android saía "H..." e "Pe...". */
+function rotuloDaAba({ color, children }: { color: unknown; children: string }) {
+  return (
+    <Text numberOfLines={1} style={{ alignSelf: 'stretch', textAlign: 'center', fontFamily: fontes.textoForte, fontSize: 11, color: typeof color === 'string' ? color : cores.textoSuave }}>
+      {children}
+    </Text>
+  );
+}
+
 /** Barra do app igual ao protótipo: Hoje, Escola, Músicas, Ministério, Perfil (pílula na aba ativa). */
 export default function AbasLayout() {
   const menos = useMenosMovimento();
@@ -43,8 +52,7 @@ export default function AbasLayout() {
         animation: menos ? 'none' : 'shift', // a aba nova vem do lado em que ela está na barra
         tabBarActiveTintColor: cores.primariaTexto,
         tabBarInactiveTintColor: cores.textoSuave,
-        // Largura cheia: o Android mede o rótulo antes de a fonte chegar e, sem isso, corta a última letra ("Ministério", "Perfil").
-        tabBarLabelStyle: { fontFamily: fontes.textoForte, fontSize: 11, width: '100%', textAlign: 'center' },
+        tabBarLabel: rotuloDaAba,
         tabBarStyle: { backgroundColor: cores.barra, borderTopColor: cores.linha, height: 64 + margens.bottom, paddingTop: 6, paddingBottom: margens.bottom },
         sceneStyle: { backgroundColor: cores.fundo },
       }}>

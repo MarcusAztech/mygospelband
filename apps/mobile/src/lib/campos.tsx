@@ -77,5 +77,6 @@ const estilos = StyleSheet.create({
   base: { borderRadius: raio.pilula, minHeight: 52 },
   macio: (Platform.OS === 'web' ? { transitionProperty: 'transform', transitionDuration: '90ms' } : {}) as object,
   face: { borderRadius: raio.pilula, minHeight: 48, paddingHorizontal: espaco.g, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
-  texto: { fontFamily: fontes.textoForte, fontSize: 16, letterSpacing: 0.2, textAlign: 'center' },
+  // Ocupa a largura toda do botão: em alguns Android a medida do texto sai curta e a última letra ou palavra some.
+  texto: { alignSelf: 'stretch', fontFamily: fontes.textoForte, fontSize: 16, letterSpacing: 0.2, textAlign: 'center' },
 });
