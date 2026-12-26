@@ -52,9 +52,11 @@ export class CenaDoTeclado extends Palco3D {
   private montarTeclado() {
     const { inicio, fim } = this;
     const meio = (inicio + fim) / 2, largo = fim - inicio;
-    const caixa = this.verniz(this.opcoes.cor);
+    const caixa = this.verniz('#0e0e12');
+    const feltro = new THREE.MeshPhysicalMaterial({ color: 0x8e1b2a, roughness: 0.9 });
     this.peca(new THREE.BoxGeometry(largo + 1.6, 1.5, 2.6), caixa, meio, -0.25, -1.4);
     this.peca(new THREE.BoxGeometry(largo + 1.6, 0.5, TECLA.branca + 2.8), this.preto, meio, -1.6, 1.8);
+    this.peca(new THREE.BoxGeometry(largo, 0.12, 0.3), feltro, meio, 0.46, -0.16);
     for (const x of [inicio - 0.42, fim + 0.42]) this.peca(new THREE.BoxGeometry(0.76, 1.5, TECLA.branca + 0.4), caixa, x, -0.65, TECLA.branca / 2);
     for (let n = this.opcoes.de; n <= this.opcoes.ate; n++) {
       const preta = ehPreta(n);

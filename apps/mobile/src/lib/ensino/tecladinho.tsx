@@ -9,7 +9,7 @@ import { estadoDaNota, rotuloNoDesenho, SINAL_NOTA } from './sinal';
 import { ehPreta, type Fileira, fileirasDe } from './teclas';
 
 /** Teclado é preto e branco nos dois temas: com a cor do texto, no escuro as pretas ficavam claras. */
-const TECLA = { preta: '#17162B', branca: '#FFFFFF', rotulo: '#5E5B70' };
+const TECLA = { laca: '#0E0E12', feltro: '#8E1B2A', preta: '#17162B', branca: '#FBF8F0', rotulo: '#5E5B70' };
 
 /*
  * Tecladinho na tela: mostra onde tocar e serve de teclado para quem não tem MIDI.
@@ -78,6 +78,7 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, 
       <View key={de} style={{ gap: 4 }}>
         {fileiras.length > 1 && <Text style={estilos.oitava}>{nomeDaOitava(de)}</Text>}
         <View style={[estilos.caixa, fileiras.length > 1 && estilos.baixa]}>
+          <View style={estilos.feltro} />
           <View style={estilos.linha}>
             {brancas.map((n) => tecla(n, false, {}))}
           </View>
@@ -97,12 +98,13 @@ export function Tecladinho({ notas, alvo, acertadas, errada, aoTocar, aoSoltar, 
 }
 
 const estilos = StyleSheet.create({
-  caixa: { height: 150, position: 'relative', borderRadius: 16, overflow: 'hidden', backgroundColor: TECLA.preta, padding: 4 },
-  baixa: { height: 120 },
+  caixa: { height: 170, position: 'relative', borderRadius: 8, overflow: 'hidden', backgroundColor: TECLA.laca, paddingTop: 12, paddingHorizontal: 4, paddingBottom: 6 },
+  feltro: { position: 'absolute', top: 8, left: 0, right: 0, height: 4, backgroundColor: TECLA.feltro, zIndex: 3 },
+  baixa: { height: 140 },
   oitava: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.textoSuave },
-  linha: { flexDirection: 'row', flex: 1, gap: 2 },
-  branca: { flex: 1, borderRadius: 8, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 8 },
-  preta: { position: 'absolute', top: 4, height: '58%', borderRadius: 6, zIndex: 2, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 4 },
+  linha: { flexDirection: 'row', flex: 1, gap: 1.5 },
+  branca: { flex: 1, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 8 },
+  preta: { position: 'absolute', top: 12, height: '57%', borderBottomLeftRadius: 4, borderBottomRightRadius: 4, zIndex: 2, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 4 },
   rotulo: { fontFamily: fontes.textoForte, fontSize: 11 },
   sinal: { fontFamily: fontes.textoForte, fontSize: 13, lineHeight: 16 },
 });
