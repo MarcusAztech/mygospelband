@@ -796,4 +796,8 @@ export const PRINCIPAL: Record<string, [string, string]> = {
   'Vinho': ['Vino', 'Wine'],
   'Laranja': ['Naranja', 'Orange'],
   'Roxo': ['Violeta', 'Purple'],
+  'Entre para ver sua escala e começar a treinar': ['Entra para ver tus turnos y empezar a practicar', 'Sign in to see your schedule and start practicing'],
+  'Antes de tudo: como o pessoal te chama?': ['Antes que nada: ¿cómo te llama la gente?', 'First things first: what do people call you?'],
+  'Pular por agora': ['Saltar por ahora', 'Skip for now'],
+  'Ir para o início': ['Ir al inicio', 'Go to home'],
 };

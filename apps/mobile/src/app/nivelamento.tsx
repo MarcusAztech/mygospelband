@@ -1,11 +1,11 @@
 import { tr } from '@/lib/idioma';
 import type { CriarNivelamento, InstrumentoEnsino, ResultadoProva } from '@mgb/contratos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { api } from '@/lib/api';
-import { Botao } from '@/lib/campos';
+import { Botao, Campo } from '@/lib/campos';
 import { Cartao, Tela, Texto } from '@/lib/componentes';
 import { CHAVES_DA_PRATICA, DO_TREINO_DA_MUSICA } from '@/lib/ensino/dia';
 import { INSTRUMENTOS_ENSINO } from '@/lib/ensino/instrumentos';
@@ -35,7 +35,9 @@ const FALA_DA_PROVA = {
 /** Nivelamento curto: três perguntas por instrumento e, se a pessoa quiser, a prova tocada. O resultado aponta o módulo de entrada. */
 export default function TelaNivelamento() {
   const router = useRouter();
-  const { token } = useSessao();
+  const { token, concluirEntrada } = useSessao();
+  // Primeiro acesso, logo depois do login: pergunta o nome antes e deixa pular.
+  const entrada = useLocalSearchParams<{ entrada?: string }>().entrada === '1';
   const cliente = useQueryClient();
   const trilhas = useQuery({ queryKey: ['trilhas'], queryFn: api.trilhas });
   const eu = useQuery({ queryKey: ['eu', token], queryFn: () => api.eu(token!), enabled: !!token });
@@ -48,10 +50,22 @@ export default function TelaNivelamento() {
   const [base, setBase] = useState<'sim' | 'nao' | null>(null);
   const [tocaNoCulto, setTocaNoCulto] = useState<'sim' | 'nao' | null>(null);
 
+  const [nome, setNome] = useState('');
+  const salvarNome = useMutation({
+    mutationFn: () => api.mudarNome(token!, nome.trim()),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['eu'] }),
+  });
+  // Conta nova ainda se chama pelo começo do e-mail.
+  const semNome = entrada && !!eu.data && eu.data.igrejas.length === 0 && eu.data.usuario.nome === eu.data.usuario.email.split('@')[0];
+  const irAoInicio = async () => { await concluirEntrada(); router.replace('/'); };
+
   const nivelar = useMutation({
     mutationFn: (prova?: ResultadoProva[]) => api.nivelar(token!, { instrumento: instrumento!, experiencia: experiencia!,
       ...(instrumento === 'bateria' ? { tocaComMetronomo: base === 'sim' } : { leCifra: base === 'sim' }), tocaNoCulto: tocaNoCulto === 'sim', prova }),
-    onSuccess: () => Promise.all([...[['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => ({ queryKey })), DO_TREINO_DA_MUSICA].map((f) => cliente.invalidateQueries(f))),
+    onSuccess: async () => {
+      if (entrada) await concluirEntrada();
+      await Promise.all([...[['progresso'], ...CHAVES_DA_PRATICA].map((queryKey) => ({ queryKey })), DO_TREINO_DA_MUSICA].map((f) => cliente.invalidateQueries(f)));
+    },
   });
   const [provando, setProvando] = useState(false);
   /** Nível que saiu só das respostas: diz por onde a prova começa. */
@@ -64,11 +78,21 @@ export default function TelaNivelamento() {
 
   return (
     <Tela>
-      <Stack.Screen options={{ headerShown: true, title: tr('Nivelamento'), headerLeft: () => <BotaoVoltar para="/escola" /> }} />
+      <Stack.Screen options={{ headerShown: true, title: tr('Nivelamento'), headerLeft: entrada ? () => null : () => <BotaoVoltar para="/escola" /> }} />
       {!token ? (
         <>
           <TicoDiz humor="desconfiado">{tr('Para eu guardar seu nível, preciso saber quem é você. Entra rapidinho com o e-mail.')}</TicoDiz>
           <Botao titulo={tr('Entrar com e-mail')} onPress={() => router.push('/entrar')} />
+        </>
+      ) : semNome ? (
+        <>
+          <TicoDiz humor="sorrindo">{tr('Antes de tudo: como o pessoal te chama?')}</TicoDiz>
+          <Cartao titulo={tr('Como a igreja vai te chamar?')}>
+            <Campo value={nome} onChangeText={setNome} placeholder={tr('Seu nome')} maxLength={80} autoComplete="name" />
+            {salvarNome.isError && <Text style={estilos.erro}>{salvarNome.error.message}</Text>}
+            <Botao titulo={tr('Continuar')} onPress={() => salvarNome.mutate()} carregando={salvarNome.isPending} desabilitado={nome.trim().length < 2} />
+          </Cartao>
+          <Botao secundario titulo={tr('Pular por agora')} onPress={() => void irAoInicio()} />
         </>
       ) : provando ? (
         <ProvaTocada instrumento={instrumento!} sugerido={respondido!} aoTerminar={terminarProva} aoDesistir={() => setProvando(false)} />
@@ -95,7 +119,8 @@ export default function TelaNivelamento() {
             </Cartao>
           )}
           {modulo && <Botao titulo={tr('Começar: {0}', modulo.aulas[0]!.titulo)} onPress={() => router.replace(`/aula/${modulo.aulas[0]!.id}`)} />}
-          <Botao secundario titulo={tr('Ver a Escola')} onPress={() => router.replace('/escola')} />
+          {entrada ? <Botao secundario titulo={tr('Ir para o início')} onPress={() => void irAoInicio()} />
+            : <Botao secundario titulo={tr('Ver a Escola')} onPress={() => router.replace('/escola')} />}
         </>
       ) : (
         <>
@@ -118,6 +143,7 @@ export default function TelaNivelamento() {
           </Cartao>
           {nivelar.isError && <Text style={estilos.erro}>{nivelar.error.message}</Text>}
           <Botao titulo={tr('Ver meu nível')} onPress={() => { setInstrumento(instrumento); nivelar.mutate(undefined); }} carregando={nivelar.isPending} desabilitado={!pronto} />
+          {entrada && <Botao secundario titulo={tr('Pular por agora')} onPress={() => void irAoInicio()} />}
         </>
       )}
     </Tela>
