@@ -27,7 +27,7 @@ export function useTreinosRapidos() {
   return useQuery({ queryKey: ['treinos-rapidos', token], queryFn: () => api.treinosRapidos(token!), enabled: !!token });
 }
 
-/** O plano de hoje, com a meta, os dias seguidos e o que falta. `curto` mostra só os dois próximos, para não empurrar a escala na tela Hoje. */
+/** O plano de hoje, com a meta, os dias seguidos e o que falta. `curto` é o da tela Hoje: só o próximo passo, porque a meta e os dias já estão no resumo. */
 export function TreinoDeHoje({ curto }: { curto?: boolean }) {
   const router = useRouter();
   const { token } = useSessao();
@@ -52,11 +52,15 @@ export function TreinoDeHoje({ curto }: { curto?: boolean }) {
 
   const { percentual, bateuMeta, proximo } = resumoDoDia(t);
   const antes = antesDoTreino(t);
-  const visiveis = curto ? t.itens.filter((i) => !i.feito).slice(0, 2) : t.itens;
+  const visiveis = curto ? t.itens.filter((i) => !i.feito).slice(0, 1) : t.itens;
   return (
-    <Cartao destaque titulo={tr('Treino de hoje')} acao={<Text style={estilos.minutos}>{tr('{0} de {1} min', t.minutosFeitos, t.metaMinutos)}</Text>}>
-      <View style={estilos.barra} accessibilityLabel={tr('{0}% da meta de hoje', percentual)}><RecheioDaBarra percentual={percentual} style={estilos.cheio} /></View>
-      <Texto claro>{fraseSequencia(t)}</Texto>
+    <Cartao destaque titulo={tr('Treino de hoje')} acao={curto ? undefined : <Text style={estilos.minutos}>{tr('{0} de {1} min', t.minutosFeitos, t.metaMinutos)}</Text>}>
+      {!curto && (
+        <>
+          <View style={estilos.barra} accessibilityLabel={tr('{0}% da meta de hoje', percentual)}><RecheioDaBarra percentual={percentual} style={estilos.cheio} /></View>
+          <Texto claro>{fraseSequencia(t)}</Texto>
+        </>
+      )}
       <View>{visiveis.map((i) => <LinhaDoDia key={`${i.tipo}-${i.tipo === 'musica' ? i.musicaId : i.aulaId}`} item={i} abrir={() => router.push(rotaDoItem(i))} />)}</View>
       {t.passar && <LinhaDoRepertorio passar={t.passar} />}
       {bateuMeta ? <Texto claro forte>{tr('Meta de hoje batida. O que vier agora é lucro.')}</Texto>
@@ -68,9 +72,11 @@ export function TreinoDeHoje({ curto }: { curto?: boolean }) {
           <Text style={estilos.textoVer}>{`${antes.titulo} ›`}</Text>
         </Pressable>
       )}
-      <Pressable accessibilityRole="link" onPress={() => router.push('/minha-pratica')} style={estilos.ver}>
-        <Text style={estilos.textoVer}>{tr('Minha meta e conquistas ›')}</Text>
-      </Pressable>
+      {!curto && (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/minha-pratica')} style={estilos.ver}>
+          <Text style={estilos.textoVer}>{tr('Minha meta e conquistas ›')}</Text>
+        </Pressable>
+      )}
     </Cartao>
   );
 }
